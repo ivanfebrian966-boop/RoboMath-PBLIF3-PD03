@@ -14,6 +14,7 @@ class DocumentSummarizerService
     public function __construct(
         protected AIManager $aiManager,
         protected MathDatasetService $mathDatasetService,
+        protected PythonAiService $pythonAiService,
     ) {}
 
     /**
@@ -134,10 +135,27 @@ class DocumentSummarizerService
 
         $ratio = ($normalCount ?: 0) / $totalChars;
 
-        // Also require at least a handful of Indonesian/Latin alphabetic words
-        $wordMatches = preg_match_all('/\b[a-zA-Z]{3,}\b/', $clean, $dummy2);
+        // Reject PDF glyph-ID artifacts (e.g. "/29/25/26...") from Type3/unmapped fonts
+        $glyphTokens = preg_match_all('/\/\d+/', $clean, $dummyGlyph);
+        $alphaWords = preg_match_all('/\b[a-zA-Z]{3,}\b/', $clean, $dummy2);
 
-        return $ratio >= 0.50 && ($wordMatches ?: 0) >= 5;
+        if (($alphaWords ?: 0) < 5) {
+            return false;
+        }
+
+        if (($glyphTokens ?: 0) > ($alphaWords ?: 0)) {
+            return false;
+        }
+
+        $nonSpaceCount = mb_strlen(preg_replace('/\s+/u', '', $clean) ?? '', 'UTF-8');
+        if ($nonSpaceCount > 0) {
+            $alphaCharCount = preg_match_all('/[a-zA-Z]/', $clean, $dummyAlpha);
+            if ((($alphaCharCount ?: 0) / $nonSpaceCount) < 0.20) {
+                return false;
+            }
+        }
+
+        return $ratio >= 0.50;
     }
 
     /**
@@ -322,7 +340,10 @@ class DocumentSummarizerService
         ?string $focus = null,
         ?User $user = null,
         ?string $rawBase64 = null,
-        ?string $mimeType = null
+        ?string $mimeType = null,
+        ?string $filePath = null,
+        ?string $originalFilename = null,
+        ?string $grade = null
     ): array {
         $text = trim($text);
         $hasVisionInput = ! empty($rawBase64) && ! empty($mimeType);
@@ -362,6 +383,17 @@ class DocumentSummarizerService
             }
         }
         // ────────────────────────────────────────────────────────────────────
+
+        if (config('services.ai.provider') === 'python') {
+            return $this->summarizeWithPython(
+                $text,
+                $title,
+                $customPrompt,
+                $filePath,
+                $originalFilename,
+                $grade
+            );
+        }
 
         // Limit input size to prevent token exhaustion (approx ~25,000 chars)
         $truncatedText = mb_substr($text, 0, 25000);
@@ -550,6 +582,164 @@ EOT;
             'word_count' => $wordCountSummary,
             'rejected' => false,
         ];
+    }
+
+    /**
+     * Ringkas dokumen memakai mesin AI Python lokal.
+     *
+     * @return array{
+     *     summary: string,
+     *     key_points: list<string>,
+     *     provider: string,
+     *     tokens_used: ?int,
+     *     word_count: int,
+     *     rejected: bool
+     * }
+     */
+    protected function summarizeWithPython(
+        string $text,
+        string $title,
+        ?string $customPrompt,
+        ?string $filePath,
+        ?string $originalFilename,
+        ?string $grade
+    ): array {
+        $questionCount = $this->detectRequestedQuestionCount($customPrompt);
+
+        try {
+            $extension = strtolower(pathinfo((string) $originalFilename, PATHINFO_EXTENSION));
+
+            if ($filePath && in_array($extension, ['pdf', 'docx', 'txt'], true)) {
+                $result = $this->pythonAiService->analyzeFile(
+                    $filePath,
+                    (string) $originalFilename,
+                    $questionCount,
+                    $grade
+                );
+            } else {
+                $result = $this->pythonAiService->analyzeBytes(
+                    $text,
+                    mb_substr($title, 0, 80).'.txt',
+                    $questionCount,
+                    $grade
+                );
+            }
+
+            $formatted = $this->formatPythonResult($result, $title);
+            $provider = 'python ('.($result['engine'] ?? 'algokids-local').')';
+        } catch (\DomainException $exception) {
+            return [
+                'summary' => $exception->getMessage(),
+                'key_points' => [$exception->getMessage()],
+                'provider' => 'python',
+                'tokens_used' => 0,
+                'word_count' => 0,
+                'rejected' => true,
+            ];
+        } catch (\InvalidArgumentException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            Log::error('Python AI summarizer failed: '.$exception->getMessage());
+
+            $formatted = $this->generateLocalStructuredSummary($title, $text, $customPrompt);
+            $provider = 'python (tidak tersedia) -> robomath-local';
+
+            $warning = 'Mesin AI Python belum berjalan. Jalankan ai/start-server.bat '
+                .'lalu ulangi proses agar ringkasan dan soal dibuat dari dokumen yang diunggah.';
+            $formatted['summary'] .= "\n\n> ⚠️ {$warning}\n";
+            $formatted['key_points'][] = $warning;
+        }
+
+        return [
+            'summary' => $formatted['summary'],
+            'key_points' => $formatted['key_points'],
+            'provider' => $provider,
+            'tokens_used' => 0,
+            'word_count' => str_word_count(strip_tags($formatted['summary'])),
+            'rejected' => false,
+        ];
+    }
+
+    /**
+     * @return array{summary: string, key_points: list<string>}
+     */
+    protected function formatPythonResult(array $result, string $title): array
+    {
+        $detected = is_array($result['detected'] ?? null) ? $result['detected'] : [];
+        $summaryData = is_array($result['summary'] ?? null) ? $result['summary'] : [];
+        $sentences = is_array($summaryData['sentences'] ?? null) ? $summaryData['sentences'] : [];
+        $questions = is_array($result['questions'] ?? null) ? $result['questions'] : [];
+        $warnings = is_array($result['warnings'] ?? null) ? $result['warnings'] : [];
+
+        $markdown = "## 🌟 Paket Soal: {$title}\n\n";
+        $markdown .= '> **Kelas:** '.($detected['grade'] ?? '-')
+            .' | **Materi:** '.($detected['material'] ?? '-')."\n\n";
+
+        $markdown .= "### 📖 Ringkasan Materi\n\n";
+        foreach ($sentences as $sentence) {
+            $markdown .= '- '.trim((string) $sentence)."\n";
+        }
+        $markdown .= "\n";
+
+        foreach ($questions as $question) {
+            if (! is_array($question)) {
+                continue;
+            }
+
+            $number = (int) ($question['number'] ?? 0);
+            $markdown .= "### 📝 Soal {$number}\n";
+            $markdown .= trim((string) ($question['question'] ?? ''))."\n\n";
+
+            $options = is_array($question['options'] ?? null) ? $question['options'] : [];
+            foreach (['A', 'B', 'C', 'D'] as $index => $letter) {
+                if (isset($options[$index])) {
+                    $markdown .= "- {$letter}. ".trim((string) $options[$index])."\n";
+                }
+            }
+
+            $answer = (string) ($question['answer'] ?? '');
+            $answerIndex = array_search($answer, $options, true);
+            $answerLetter = $answerIndex === false
+                ? 'A'
+                : ['A', 'B', 'C', 'D'][(int) $answerIndex];
+            $markdown .= "\n> **🔑 Kunci Jawaban:** {$answerLetter}. {$answer}\n";
+            $markdown .= '> **💡 Pembahasan & Langkah:** '
+                .trim((string) ($question['explanation'] ?? ''))."\n\n";
+        }
+
+        $keyPoints = [];
+        $concepts = is_array($summaryData['key_concepts'] ?? null) ? $summaryData['key_concepts'] : [];
+        foreach ($concepts as $concept) {
+            $point = trim((string) $concept);
+            if (mb_strlen($point) > 2) {
+                $keyPoints[] = $point;
+            }
+        }
+        if ($keyPoints === []) {
+            $keyPoints = array_slice(array_map('strval', $sentences), 0, 5);
+        }
+
+        $markdown .= "### 📌 Rangkuman Konsep Kunci\n";
+        foreach (array_slice($keyPoints, 0, 8) as $point) {
+            $markdown .= '- '.$point."\n";
+        }
+
+        foreach ($warnings as $warning) {
+            $markdown .= "\n> ⚠️ ".trim((string) $warning)."\n";
+        }
+
+        return ['summary' => $markdown, 'key_points' => $keyPoints];
+    }
+
+    protected function detectRequestedQuestionCount(?string $customPrompt): int
+    {
+        if (! empty(trim((string) $customPrompt))
+            && preg_match('/(\d+)\s*(?:soal|butir|nomor|buah|pertanyaan)/i', (string) $customPrompt, $matches)
+        ) {
+            return max(1, min(20, (int) $matches[1]));
+        }
+
+        return 5;
     }
 
     /**

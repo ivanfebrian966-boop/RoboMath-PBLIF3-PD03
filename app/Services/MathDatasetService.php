@@ -114,11 +114,19 @@ class MathDatasetService
 
         $lowerText = mb_strtolower($text);
 
+        // Generic words that appear in non-math subjects (e.g. IMK, reports, general quizzes)
+        $ambiguousWords = [
+            'data', 'tabel', 'gambar', 'kalimat', 'bentuk', 'unsur', 'bagian',
+            'soal', 'latihan', 'kuis', 'ujian', 'ulangan', 'waktu', 'posisi',
+            'skala', 'faktor', 'akar', 'pola', 'benda', 'utuh', 'kumpulan',
+            'mengenal', 'mengenali', 'penyajian', 'menyajikan', 'cara', 'melakukan',
+            'membandingkan', 'mengurutkan', 'urutan', 'maju', 'mundur',
+        ];
+
         // Build keyword list from dataset materials (cached alongside dataset)
         $datasetKeywords = Cache::remember('math_dataset_keywords', $this->cacheTtl, function () {
             $keywords = [];
             foreach ($this->materials() as $material) {
-                // Split each material name into individual words (≥4 chars) as keywords
                 $words = preg_split('/[\s,\-\/]+/u', mb_strtolower($material), -1, PREG_SPLIT_NO_EMPTY);
                 foreach ($words as $word) {
                     if (mb_strlen($word) >= 4) {
@@ -132,25 +140,32 @@ class MathDatasetService
 
         // Core math vocabulary always checked regardless of dataset
         $coreKeywords = [
-            'matematika', 'matematik', 'bilangan', 'hitung', 'penjumlahan', 'pengurangan',
-            'perkalian', 'pembagian', 'pecahan', 'desimal', 'persen', 'geometri', 'bangun',
-            'luas', 'keliling', 'volume', 'sudut', 'segitiga', 'persegi', 'lingkaran',
-            'diagram', 'grafik', 'data', 'statistik', 'rata-rata', 'median', 'modus',
-            'kpk', 'fpb', 'prima', 'faktor', 'kelipatan', 'pangkat', 'akar', 'koordinat',
-            'skala', 'rasio', 'proporsi', 'aljabar', 'persamaan', 'pertidaksamaan',
-            'soal', 'latihan', 'kuis', 'ujian', 'ulangan', 'matematika',
+            'matematika', 'matematik', 'aritmetika', 'bilangan', 'berhitung', 'menghitung',
+            'penjumlahan', 'pengurangan', 'perkalian', 'pembagian', 'pecahan', 'desimal',
+            'persen', 'geometri', 'bangun datar', 'bangun ruang', 'luas', 'keliling',
+            'volume', 'sudut', 'segitiga', 'persegi', 'lingkaran', 'trapesium', 'kubus',
+            'balok', 'tabung', 'kerucut', 'diagram batang', 'piktogram', 'rata-rata',
+            'median', 'modus', 'kpk', 'fpb', 'prima', 'kelipatan', 'pangkat',
+            'koordinat', 'rasio', 'proporsi', 'aljabar', 'persamaan', 'pertidaksamaan',
+            'garis bilangan', 'nilai tempat', 'satuan panjang', 'satuan berat',
         ];
 
-        $allKeywords = array_values(array_unique(array_merge($coreKeywords, $datasetKeywords)));
+        $filteredDatasetKeywords = array_diff($datasetKeywords, $ambiguousWords);
+        $allKeywords = array_values(array_unique(array_merge($coreKeywords, $filteredDatasetKeywords)));
 
         $hits = 0;
         foreach ($allKeywords as $keyword) {
-            if (str_contains($lowerText, $keyword)) {
+            if (preg_match('/\b'.preg_quote($keyword, '/').'\b/u', $lowerText)) {
                 $hits++;
                 if ($hits >= $threshold) {
                     return true;
                 }
             }
+        }
+
+        // Also count explicit arithmetic equations (e.g. "3 + 4 = 7") as strong math evidence
+        if (preg_match_all('/\d+\s*[+\-×x*÷\/]\s*\d+\s*=\s*\d+/u', $lowerText) >= 1 && $hits >= 1) {
+            return true;
         }
 
         return false;

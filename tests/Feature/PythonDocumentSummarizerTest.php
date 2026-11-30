@@ -1,0 +1,256 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DocumentSummary;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PythonDocumentSummarizerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.ai.provider', 'python');
+    }
+
+    public function test_guest_cannot_upload_document_to_python_engine(): void
+    {
+        Http::preventStrayRequests();
+
+        $response = $this->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+        ]);
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_siswa_cannot_upload_document_to_python_engine(): void
+    {
+        Http::preventStrayRequests();
+
+        $siswa = User::factory()->create(['role' => 'siswa']);
+
+        $response = $this->actingAs($siswa)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+        ]);
+
+        $response->assertRedirect(route('siswa.dashboard'));
+    }
+
+    public function test_admin_upload_renders_python_summary_and_questions(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonPayload(), 200),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $file = UploadedFile::fake()->createWithContent('penjumlahan.txt', $this->materialText());
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'document_file' => $file,
+            'custom_title' => 'Penjumlahan Sampai 10',
+            'kelas_level' => 1,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('quiz_count', 5)
+            ->assertJsonPath('status', 'selesai')
+            ->assertJsonPath('title', 'Penjumlahan Sampai 10')
+            ->assertSee('Ringkasan Materi')
+            ->assertSee('Penjumlahan menggabungkan bilangan.');
+
+        $this->assertStringContainsString('python', (string) $response->json('provider'));
+
+        $summary = DocumentSummary::firstOrFail();
+        $this->assertSame('selesai', $summary->status);
+        $this->assertSame(5, $summary->topics()->firstOrFail()->quizzes()->count());
+
+        Http::assertSent(function (Request $request): bool {
+            return $request->url() === 'http://127.0.0.1:8765/analyze'
+                && $request->hasHeader('X-AI-Token', 'algokids-local-secret')
+                && $request->hasHeader('X-Filename', 'penjumlahan.txt')
+                && $request->hasHeader('X-Question-Count', '5')
+                && $request->hasHeader('X-Grade', 'Grade 1')
+                && str_contains($request->body(), 'Penjumlahan adalah operasi');
+        });
+    }
+
+    public function test_python_engine_rejects_unsupported_upload_format(): void
+    {
+        Http::preventStrayRequests();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'document_file' => UploadedFile::fake()->image('gambar.png'),
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('document_file');
+        Http::assertNothingSent();
+    }
+
+    public function test_direct_text_is_sent_as_txt_to_python_engine(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonPayload(), 200),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'Materi Penjumlahan',
+            'custom_prompt' => 'Buat 3 soal tentang penjumlahan',
+        ]);
+
+        $response->assertOk()->assertJsonPath('quiz_count', 5);
+
+        Http::assertSent(function (Request $request): bool {
+            return $request->hasHeader('X-Filename', 'Materi%20Penjumlahan.txt')
+                && $request->hasHeader('X-Question-Count', '3');
+        });
+    }
+
+    public function test_python_engine_failure_falls_back_to_local_generator(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response(['error' => 'down'], 500),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'Materi Bilangan',
+        ]);
+
+        $response->assertOk()->assertJsonPath('success', true);
+        $this->assertStringContainsString('robomath-local', (string) $response->json('provider'));
+        $this->assertStringContainsString(
+            'ai/start-server.bat',
+            (string) $response->json('summary_markdown')
+        );
+    }
+
+    public function test_python_engine_422_returns_validation_error_without_fallback(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response([
+                'error' => 'Teks pada PDF tidak dapat dibaca.',
+            ], 422),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'PDF Rusak',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Teks pada PDF tidak dapat dibaca.');
+
+        $summary = DocumentSummary::firstOrFail();
+        $this->assertSame('gagal', $summary->status);
+    }
+
+    public function test_python_engine_non_math_rejection_returns_rejected_422(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response([
+                'rejected' => true,
+                'error' => 'Dokumen ini terdeteksi bukan materi atau soal Matematika SD.',
+            ], 422),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'P3 IMK',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('rejected', true);
+
+        $summary = DocumentSummary::firstOrFail();
+        $this->assertSame('gagal', $summary->status);
+    }
+
+    private function materialText(): string
+    {
+        return 'Kelas 1 mempelajari penjumlahan bilangan sampai 10. '
+            .'Penjumlahan adalah operasi menggabungkan dua kumpulan benda menjadi satu kumpulan. '
+            .'Contohnya, 3 + 4 = 7. Ani memiliki 3 apel dan mendapat 4 apel lagi sehingga menjadi 7 apel.';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pythonPayload(int $count = 5): array
+    {
+        $questions = [];
+
+        for ($number = 1; $number <= $count; $number++) {
+            $questions[] = [
+                'number' => $number,
+                'grade' => 'Grade 1',
+                'material' => 'Addition up to 10',
+                'blueprint' => [
+                    'question_form' => 'Reproduksi',
+                    'question_context' => 'Kontekstual',
+                    'answer_form' => 'Tertutup',
+                    'cognitive_level' => 'Mengingat',
+                    'evidence' => 'Pg. 7',
+                ],
+                'question' => "Berapakah hasil penjumlahan pada soal {$number}?",
+                'options' => [
+                    "Jawaban {$number}",
+                    'Jawaban yang salah satu',
+                    'Jawaban yang salah dua',
+                    'Jawaban yang salah tiga',
+                ],
+                'answer' => "Jawaban {$number}",
+                'explanation' => 'Dihitung dari 3 + 4 = 7.',
+                'source' => 'Contohnya, 3 + 4 = 7.',
+                'needs_review' => false,
+            ];
+        }
+
+        return [
+            'engine' => 'algokids-extractive-v1',
+            'document' => ['filename' => 'penjumlahan.txt', 'extension' => 'txt', 'page_count' => 1],
+            'detected' => [
+                'grade' => 'Grade 1',
+                'material' => 'Addition up to 10',
+                'material_matched' => true,
+            ],
+            'summary' => [
+                'sentences' => [
+                    'Penjumlahan menggabungkan bilangan.',
+                    'Contohnya, 3 + 4 = 7.',
+                ],
+                'key_concepts' => ['penjumlahan', 'bilangan', 'apel'],
+                'statistics' => ['sentence_count' => 4],
+            ],
+            'questions' => $questions,
+            'warnings' => [],
+        ];
+    }
+}

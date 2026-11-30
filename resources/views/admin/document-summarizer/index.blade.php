@@ -836,11 +836,11 @@
                             optionsHtml = `
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                                     ${options.map(opt => `
-                                        <div class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-white border-2 border-[#E9E0D4] text-xs font-semibold text-slate-700">
+                                        <div class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-white border-2 border-[#E9E0D4] text-xs font-semibold text-slate-700 min-w-0 overflow-hidden">
                                             <span class="w-5 h-5 rounded-full bg-[#F2EDE4] text-slate-800 flex items-center justify-center font-black text-[10px] flex-shrink-0">
                                                 ${opt.letter}
                                             </span>
-                                            <span class="leading-relaxed">${opt.text}</span>
+                                            <span class="leading-relaxed min-w-0 break-words" style="overflow-wrap: anywhere;">${opt.text}</span>
                                         </div>
                                     `).join('')}
                                 </div>
@@ -850,14 +850,14 @@
                         let answerBoxHtml = '';
                         if (keyAnswer || explanation) {
                             answerBoxHtml = `
-                                <div class="mt-1 p-3 rounded-2xl bg-[#ECFDF5] border border-emerald-300 text-slate-800 space-y-1">
+                                <div class="mt-1 p-3 rounded-2xl bg-[#ECFDF5] border border-emerald-300 text-slate-800 space-y-1 overflow-hidden">
                                     ${keyAnswer ? `
-                                        <div class="text-xs leading-relaxed">
+                                        <div class="text-xs leading-relaxed break-words" style="overflow-wrap: anywhere;">
                                             <strong>Kunci jawaban:</strong> ${keyAnswer}
                                         </div>
                                     ` : ''}
                                     ${explanation ? `
-                                        <div class="text-xs leading-relaxed">
+                                        <div class="text-xs leading-relaxed break-words" style="overflow-wrap: anywhere;">
                                             <strong>Pembahasan:</strong> ${explanation}
                                         </div>
                                     ` : ''}
@@ -866,7 +866,7 @@
                         }
 
                         finalHtml += `
-                            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E9E0D4] shadow-[0_8px_24px_rgba(15,23,42,0.05)] space-y-3">
+                            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E9E0D4] shadow-[0_8px_24px_rgba(15,23,42,0.05)] space-y-3 overflow-hidden">
                                 <div class="flex items-center justify-between gap-3">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#FFE4E1] text-[#C92A20]">
                                         Soal ${qNum}
@@ -876,7 +876,7 @@
                                     </span>
                                 </div>
 
-                                <div class="text-sm font-black text-slate-900 leading-relaxed">
+                                <div class="text-sm font-black text-slate-900 leading-relaxed break-words" style="overflow-wrap: anywhere;">
                                     ${questionBody || 'Pertanyaan materi latihan'}
                                 </div>
 
@@ -1019,7 +1019,9 @@
                             const validationMessages = Object.values(data.errors).flat();
                             if (validationMessages.length > 0) errorMsg = validationMessages.join('\n');
                         }
-                        throw new Error(errorMsg);
+                        const err = new Error(errorMsg);
+                        err.isRejected = Boolean(data.rejected);
+                        throw err;
                     }
 
                     renderSummaryResult(data);
@@ -1041,9 +1043,12 @@
                 } catch (error) {
                     console.error(error);
                     const isTimeout = error.name === 'AbortError';
+                    const isRejected = Boolean(error.isRejected);
                     Swal.fire({
-                        icon: 'error',
-                        title: isTimeout ? 'Waktu Habis (Timeout)' : 'Gagal Membuat Soal',
+                        icon: isRejected ? 'warning' : 'error',
+                        title: isTimeout
+                            ? 'Waktu Habis (Timeout)'
+                            : (isRejected ? 'Bukan Materi Matematika SD' : 'Gagal Membuat Soal'),
                         text: isTimeout
                             ? 'Model AI terlalu lama merespons. Pastikan server AI aktif, lalu coba lagi.'
                             : (error.message || 'Terjadi gangguan koneksi pada server AI.'),

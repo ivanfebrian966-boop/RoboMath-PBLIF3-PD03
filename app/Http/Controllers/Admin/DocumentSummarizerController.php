@@ -70,12 +70,18 @@ class DocumentSummarizerController extends Controller
      */
     public function summarize(Request $request): JsonResponse
     {
+        $documentRules = [
+            'nullable',
+            'file',
+            'max:20480', // 20MB
+        ];
+
+        if (config('services.ai.provider') === 'python') {
+            $documentRules[] = 'mimes:pdf,docx,txt';
+        }
+
         $request->validate([
-            'document_file' => [
-                'nullable',
-                'file',
-                'max:20480', // 20MB
-            ],
+            'document_file' => $documentRules,
             'direct_text' => 'nullable|string',
             'custom_title' => 'nullable|string|max:255',
             'custom_prompt' => 'nullable|string|max:2000',
@@ -194,7 +200,12 @@ class DocumentSummarizerController extends Controller
                 focus: $request->input('focus_topic'),
                 user: Auth::user(),
                 rawBase64: $rawBase64,
-                mimeType: $mimeType
+                mimeType: $mimeType,
+                filePath: $file && $filePath ? Storage::disk('local')->path($filePath) : null,
+                originalFilename: $file ? $originalFilename : null,
+                grade: $request->filled('kelas_level')
+                    ? 'Grade '.(int) $request->input('kelas_level')
+                    : null
             );
 
             // The AI (or the keyword guardrail) rejected the document as non-math content.
@@ -295,6 +306,21 @@ class DocumentSummarizerController extends Controller
 
                 return [$topic, count($generatedQuizzes)];
             });
+        } catch (\InvalidArgumentException $exception) {
+            Log::warning('RoboMath document rejected due to unreadable content.', [
+                'document_summary_id' => $summaryModel->id,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            $summaryModel->update([
+                'status' => 'gagal',
+                'error_message' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
         } catch (\UnexpectedValueException $exception) {
             Log::warning('RoboMath document processing produced no quiz questions.', [
                 'document_summary_id' => $summaryModel->id,
