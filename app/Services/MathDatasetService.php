@@ -141,13 +141,20 @@ class MathDatasetService
         // Core math vocabulary always checked regardless of dataset
         $coreKeywords = [
             'matematika', 'matematik', 'aritmetika', 'bilangan', 'berhitung', 'menghitung',
-            'penjumlahan', 'pengurangan', 'perkalian', 'pembagian', 'pecahan', 'desimal',
-            'persen', 'geometri', 'bangun datar', 'bangun ruang', 'luas', 'keliling',
-            'volume', 'sudut', 'segitiga', 'persegi', 'lingkaran', 'trapesium', 'kubus',
-            'balok', 'tabung', 'kerucut', 'diagram batang', 'piktogram', 'rata-rata',
-            'median', 'modus', 'kpk', 'fpb', 'prima', 'kelipatan', 'pangkat',
-            'koordinat', 'rasio', 'proporsi', 'aljabar', 'persamaan', 'pertidaksamaan',
-            'garis bilangan', 'nilai tempat', 'satuan panjang', 'satuan berat',
+            'penjumlahan', 'menjumlahkan', 'pengurangan', 'mengurangi', 'perkalian', 'mengalikan',
+            'pembagian', 'membagi', 'pecahan', 'pembilang', 'penyebut', 'setengah', 'seperempat',
+            'sepertiga', 'desimal', 'persen', 'geometri', 'bangun datar', 'bangun ruang',
+            'luas', 'keliling', 'volume', 'sudut', 'derajat', 'lancip', 'tumpul', 'siku-siku',
+            'segitiga', 'persegi', 'persegi panjang', 'lingkaran', 'trapesium', 'jajar genjang',
+            'belah ketupat', 'layang-layang', 'kubus', 'balok', 'tabung', 'kerucut', 'prisma',
+            'limas', 'bola', 'rusuk', 'titik sudut', 'simetri', 'diagram batang', 'diagram garis',
+            'diagram gambar', 'diagram turus', 'turus', 'piktogram', 'rata-rata', 'mean',
+            'median', 'modus', 'kpk', 'fpb', 'prima', 'kelipatan', 'pangkat', 'koordinat',
+            'rasio', 'proporsi', 'peluang', 'aljabar', 'persamaan', 'pertidaksamaan',
+            'garis bilangan', 'nilai tempat', 'ratusan', 'puluhan', 'satuan', 'ribuan',
+            'selisih', 'kalimat matematika', 'soal cerita', 'pola bilangan', 'satuan panjang',
+            'satuan berat', 'satuan waktu', 'kilogram', 'gram', 'sentimeter', 'meter',
+            'kilometer', 'jam', 'menit', 'detik', 'rupiah', 'waktu', 'berat', 'panjang',
         ];
 
         $filteredDatasetKeywords = array_diff($datasetKeywords, $ambiguousWords);
@@ -163,8 +170,15 @@ class MathDatasetService
             }
         }
 
-        // Also count explicit arithmetic equations (e.g. "3 + 4 = 7") as strong math evidence
-        if (preg_match_all('/\d+\s*[+\-×x*÷\/]\s*\d+\s*=\s*\d+/u', $lowerText) >= 1 && $hits >= 1) {
+        // Count explicit solved/unsolved arithmetic expressions, fractions, and math units
+        $solvedCount = preg_match_all('/\d+\s*[+\-×x*÷\/:]\s*\d+\s*=\s*\d+/u', $lowerText) ?: 0;
+        $exprCount = preg_match_all('/(?:\b\d+\s*[+\-×x*÷:]\s*\d+\b|\b\d+\s*\/\s*\d+\b|\b\d+(?:[.,]\d+)?\s*(?:cm|mm|dm|km|kg|gram|ons|liter|ml|%)\b)/u', $lowerText) ?: 0;
+
+        if ($solvedCount >= 1 && $hits >= 1) {
+            return true;
+        }
+
+        if ($exprCount >= 3 && $hits >= 1) {
             return true;
         }
 

@@ -675,4 +675,22 @@ MD;
         $this->assertEquals(0, Quiz::where('topic_id', $topic->id)->where('review_status', 'pending')->count());
         $this->assertEquals(2, Quiz::where('topic_id', $topic->id)->where('review_status', 'approved')->where('is_active', true)->count());
     }
+
+    public function test_admin_can_summarize_math_document_with_long_cover_and_fractions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $cover = str_repeat('Dokumen Modul Kurikulum Merdeka Sekolah Dasar Tahun Pelajaran 2026 Identitas Penyusun. ', 40);
+        $mathContent = 'Latihan Pecahan dan Pengukuran Waktu: 1/2 + 1/4 = 3/4, 3/5 + 1/5 = 4/5. Pukul 07.30 selama 1 jam 30 menit.';
+
+        $file = UploadedFile::fake()->createWithContent('modul_pecahan.txt', $cover."\n\n".$mathContent);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'document_file' => $file,
+            'custom_title' => 'Modul Ajar Kelas 4',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 'selesai');
+    }
 }

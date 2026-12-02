@@ -44,11 +44,15 @@ def analyze_document(
     )
 
     warnings: list[str] = []
+    if document.ocr_pages > 0:
+        warnings.append(
+            "Sebagian teks PDF dikenali dengan OCR lokal; periksa kembali ejaan dan angka pada soal."
+        )
     if not detection.material_matched:
         warnings.append(
             "Materi tidak cocok persis dengan dataset; spesifikasi soal memakai kelas terdeteksi."
         )
-    if not facts:
+    if not facts and not generator.number_facts:
         warnings.append("Tidak ada persamaan angka yang diverifikasi pada dokumen.")
     if any(question.needs_review for question in questions):
         warnings.append("Beberapa soal berupa draf dan sebaiknya ditinjau guru.")
@@ -59,6 +63,8 @@ def analyze_document(
             "filename": Path(filename).name,
             "extension": document.extension,
             "page_count": document.page_count,
+            "extraction": document.extraction,
+            "ocr_pages": document.ocr_pages,
         },
         "detected": {
             "grade": detection.grade,

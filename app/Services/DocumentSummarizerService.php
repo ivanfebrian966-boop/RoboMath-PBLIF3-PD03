@@ -135,15 +135,21 @@ class DocumentSummarizerService
 
         $ratio = ($normalCount ?: 0) / $totalChars;
 
-        // Reject PDF glyph-ID artifacts (e.g. "/29/25/26...") from Type3/unmapped fonts
-        $glyphTokens = preg_match_all('/\/\d+/', $clean, $dummyGlyph);
+        // Reject PDF glyph-ID artifacts (e.g. "/29/25/26...") from Type3/unmapped fonts,
+        // without falsely flagging valid fractions (1/2, 3/4) or dates (17/08/2025).
+        $glyphTokens = preg_match_all('/(?<![\w\/])\/\d+/', $clean, $dummyGlyph);
         $alphaWords = preg_match_all('/\b[a-zA-Z]{3,}\b/', $clean, $dummy2);
+        $mathExprs = preg_match_all('/\d+\s*[+\-×x*÷:\/=]\s*\d+/u', $clean, $dummyMath);
 
-        if (($alphaWords ?: 0) < 5) {
+        if (($alphaWords ?: 0) < 3 && ($mathExprs ?: 0) < 2) {
             return false;
         }
 
-        if (($glyphTokens ?: 0) > ($alphaWords ?: 0)) {
+        if (($glyphTokens ?: 0) >= 3 && ($alphaWords ?: 0) < ($glyphTokens ?: 0) * 4) {
+            return false;
+        }
+
+        if (($glyphTokens ?: 0) > max((int) ($alphaWords ?: 0), 5)) {
             return false;
         }
 
@@ -151,7 +157,10 @@ class DocumentSummarizerService
         if ($nonSpaceCount > 0) {
             $alphaCharCount = preg_match_all('/[a-zA-Z]/', $clean, $dummyAlpha);
             if ((($alphaCharCount ?: 0) / $nonSpaceCount) < 0.20) {
-                return false;
+                $mathSafeCount = preg_match_all('/[a-zA-Z0-9+\-×÷=:.,%()?!\/]/u', $clean, $dummySafe);
+                if (($mathExprs ?: 0) < 2 || ((($mathSafeCount ?: 0) / $nonSpaceCount) < 0.60)) {
+                    return false;
+                }
             }
         }
 
@@ -347,8 +356,12 @@ class DocumentSummarizerService
     ): array {
         $text = trim($text);
         $hasVisionInput = ! empty($rawBase64) && ! empty($mimeType);
+        $fileExtension = strtolower(pathinfo((string) $originalFilename, PATHINFO_EXTENSION));
+        $canDelegateToPython = config('services.ai.provider') === 'python'
+            && ! empty($filePath)
+            && in_array($fileExtension, ['pdf', 'docx', 'txt'], true);
 
-        if (empty($text) && ! $hasVisionInput) {
+        if (empty($text) && ! $hasVisionInput && ! $canDelegateToPython) {
             return [
                 'summary' => "## ⚠️ Dokumen Tidak Dapat Dibaca\n\n"
                     ."Maaf, teks dalam dokumen ini **tidak dapat diekstrak** karena menggunakan encoding font khusus atau merupakan hasil pindaian gambar (scanned PDF) yang tidak memiliki lapisan teks.\n\n"
@@ -365,10 +378,9 @@ class DocumentSummarizerService
         }
 
         // ── Math-only guardrail ──────────────────────────────────────────────
-        // For text-based input, run a fast keyword check first. Skip for pure
-        // vision input (we can't read the image content here).
-        if (! $hasVisionInput && ! empty($text)) {
-            $sampleText = mb_substr($text, 0, 2000).' '.$title;
+        // Sample beginning, middle, and end so cover/TOC pages do not cause false rejections.
+        if (! $hasVisionInput && ! $canDelegateToPython && ! empty($text)) {
+            $sampleText = $this->sampleTextForDetection($text).' '.$title;
             if (! $this->mathDatasetService->isMathRelated($sampleText)) {
                 $rejectionMessage = $this->buildRejectionMessage($title);
 
@@ -729,6 +741,24 @@ EOT;
         }
 
         return ['summary' => $markdown, 'key_points' => $keyPoints];
+    }
+
+    /**
+     * Sample representative windows from start, middle, and end of document text.
+     */
+    protected function sampleTextForDetection(string $text, int $maxCharacters = 15000): string
+    {
+        $length = mb_strlen($text);
+        if ($length <= $maxCharacters) {
+            return $text;
+        }
+
+        $window = intdiv($maxCharacters, 3);
+        $midStart = max(0, intdiv($length - $window, 2));
+
+        return mb_substr($text, 0, $window)
+            ."\n".mb_substr($text, $midStart, $window)
+            ."\n".mb_substr($text, -$window);
     }
 
     protected function detectRequestedQuestionCount(?string $customPrompt): int

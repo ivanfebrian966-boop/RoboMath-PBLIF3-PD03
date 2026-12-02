@@ -55,7 +55,7 @@ class AiRequestHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Content-Length tidak valid."})
             return
         if size <= 0 or size > MAX_FILE_BYTES:
-            self._send_json(413, {"error": "Ukuran berkas tidak valid atau melebihi 10 MB."})
+            self._send_json(413, {"error": f"Ukuran berkas tidak valid atau melebihi {MAX_FILE_BYTES // (1024 * 1024)} MB."})
             return
 
         try:

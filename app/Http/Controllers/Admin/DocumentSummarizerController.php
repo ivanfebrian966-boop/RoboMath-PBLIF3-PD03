@@ -164,9 +164,10 @@ class DocumentSummarizerController extends Controller
 
             $wordCountOriginal = str_word_count(strip_tags($extractedText));
             $hasVisionFallback = ! empty($rawBase64) && ! empty($mimeType);
+            $canDelegateFileToPython = config('services.ai.provider') === 'python' && ! empty($filePath);
 
-            // Only fail if text is insufficient AND no visual/multimodal base64 data is present
-            if ((empty($extractedText) || $wordCountOriginal < 5) && ! $hasVisionFallback) {
+            // Only fail if text is insufficient AND neither vision fallback nor Python file extraction is available
+            if ((empty($extractedText) || $wordCountOriginal < 5) && ! $hasVisionFallback && ! $canDelegateFileToPython) {
                 $summaryModel->update([
                     'title' => $title,
                     'file_type' => $fileType,

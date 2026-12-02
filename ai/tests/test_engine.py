@@ -13,8 +13,20 @@ from xml.sax.saxutils import escape
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engine.classifier import NonMathDocumentError  # noqa: E402
-from engine.extractors import DocumentExtractionError, extract_document, is_readable_text  # noqa: E402
+from engine.extractors import (  # noqa: E402
+    DocumentExtractionError,
+    _page_needs_ocr,
+    _text_score,
+    extract_document,
+    is_readable_text,
+)
 from engine.mathfacts import extract_arithmetic_facts  # noqa: E402
+from engine.numberfacts import (  # noqa: E402
+    extract_number_facts,
+    number_to_words,
+    parse_number_words,
+)
+from engine.ocr import _ordered_text, reflow_ocr_text  # noqa: E402
 from engine.pipeline import analyze_document  # noqa: E402
 from engine.summarizer import extract_key_concepts, summarize  # noqa: E402
 
@@ -62,6 +74,111 @@ class ExtractorTests(unittest.TestCase):
         garbled = "/29/25/26/39/32/39/26/27/30 " * 20
         self.assertFalse(is_readable_text(garbled))
         self.assertTrue(is_readable_text(SAMPLE_TEXT))
+
+    def test_accepts_fraction_heavy_math_document(self) -> None:
+        fraction_text = (
+            "Latihan pecahan SD: 1/2 + 1/4 = 3/4, 2/3 + 1/6 = 5/6, "
+            "3/5 + 1/5 = 4/5, 7/8 - 3/8 = 4/8, 5/10 + 2/10 = 7/10."
+        )
+        self.assertTrue(is_readable_text(fraction_text))
+
+    def test_extracts_docx_office_math_equations(self) -> None:
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+            "<w:body><w:p>"
+            "<w:r><w:t>Hitunglah hasil dari </w:t></w:r>"
+            "<m:oMath><m:r><m:t>12 + 8 = 20</m:t></m:r></m:oMath>"
+            "<w:r><w:t> pada latihan penjumlahan ini.</w:t></w:r>"
+            "</w:p></w:body></w:document>"
+        )
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("word/document.xml", xml)
+
+        document = extract_document(buffer.getvalue(), "persamaan.docx")
+
+        self.assertIn("12 + 8 = 20", document.text)
+
+
+class OcrFallbackTests(unittest.TestCase):
+    def test_detects_pages_that_need_ocr(self) -> None:
+        garbled = "/0 /1/2/3/4/5/2/3/6/7/2\u25a1/9/10/3/9/7\u25a1/11/12/13/1/14\u25a1"
+        readable = (
+            "Bilangan dua angka dimulai dari 10, 11, 12, sampai 99. "
+            "10 satuan dapat disebut 1 puluhan."
+        )
+
+        self.assertTrue(_page_needs_ocr(garbled))
+        self.assertFalse(_page_needs_ocr(readable))
+        self.assertGreater(_text_score(readable), _text_score(garbled))
+
+    def test_reflow_joins_wrapped_ocr_lines(self) -> None:
+        text = "\n".join(
+            [
+                "Ayo Mengingat",
+                "Bilangan dan Lambang Bilangan Cacah sampai",
+                "1.000",
+                "Bilangan dua angka dimulai dari 10, 11, 12, ... , 99.",
+                "Setelah kalian mengingat bilangan",
+                "dua angka, bagaimana dengan",
+                "bilangan tiga angka?",
+                "10 satuan dapat disebut 1 puluhan.",
+            ]
+        )
+
+        result = reflow_ocr_text(text)
+
+        self.assertIn("Ayo Mengingat", result)
+        self.assertIn("Cacah sampai 1.000", result)
+        self.assertIn(
+            "Setelah kalian mengingat bilangan dua angka, bagaimana dengan bilangan tiga angka?",
+            result,
+        )
+        self.assertNotIn("Setelah kalian mengingat bilangan\n", result)
+
+    def test_ordered_text_sorts_ocr_boxes_into_reading_order(self) -> None:
+        result = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["kedua", "pertama"],
+                "boxes": [
+                    [[60, 20], [120, 20], [120, 30], [60, 30]],
+                    [[10, 20], [50, 20], [50, 30], [10, 30]],
+                ],
+                "scores": [0.9, 0.9],
+            },
+        )()
+
+        self.assertEqual(_ordered_text(result), "pertama kedua")
+
+    def test_garbled_glyph_block_is_not_readable(self) -> None:
+        glyph_block = "/18/19 \u25a1 /21/22/23/24/25/26/24/25 \u25a1 " * 40
+
+        self.assertFalse(is_readable_text(glyph_block))
+        self.assertLessEqual(_text_score(glyph_block), 0)
+
+
+class NumberFactTests(unittest.TestCase):
+    def test_parses_and_writes_indonesian_number_names(self) -> None:
+        self.assertEqual(parse_number_words("tujuh ratus tiga"), 703)
+        self.assertEqual(parse_number_words("lima ratus tujuh puluh dua"), 572)
+        self.assertEqual(number_to_words(634), "enam ratus tiga puluh empat")
+
+    def test_extracts_number_examples_from_material(self) -> None:
+        text = (
+            "Bilangan 703 dapat dituliskan dalam bentuk:\n"
+            "Ratusan Puluhan Satuan\n7 0 3\nTujuh ratus tiga\n"
+            "Jadi, 703 dibaca tujuh ratus tiga.\n"
+            "Lima ratus tujuh puluh dua ditulis 572."
+        )
+        facts = {fact.number: fact for fact in extract_number_facts(text)}
+
+        self.assertEqual(facts[703].name, "tujuh ratus tiga")
+        self.assertEqual(facts[572].name, "lima ratus tujuh puluh dua")
+        self.assertIn("703", facts[703].source)
 
 
 class SummaryTests(unittest.TestCase):
@@ -121,6 +238,68 @@ class PipelineTests(unittest.TestCase):
 
         self.assertEqual(len(result["questions"]), 17)
 
+    def test_generates_questions_from_number_examples_in_document(self) -> None:
+        material = (
+            "Bilangan Cacah sampai 1.000\n\n"
+            "Bilangan 703 dapat dituliskan dalam bentuk:\n"
+            "Ratusan Puluhan Satuan\n7 0 3\nTujuh ratus tiga\n"
+            "Jadi, 703 dibaca tujuh ratus tiga.\n\n"
+            "Bilangan 634 dapat dituliskan dalam bentuk:\n"
+            "Ratusan Puluhan Satuan\n6 3 4\nEnam ratus tiga puluh empat\n"
+            "Jadi, 634 dibaca enam ratus tiga puluh empat.\n\n"
+            "Lima ratus tujuh puluh dua ditulis 572.\n"
+            "100 satuan disebut 1 ratusan. 10 satuan dapat disebut 1 puluhan.\n"
+        )
+        result = analyze_document(
+            data=material.encode("utf-8"),
+            filename="bilangan.txt",
+            question_count=5,
+            grade="Grade 3",
+        )
+
+        self.assertEqual(result["detected"]["material"], "Whole numbers up to 1000")
+        self.assertEqual(len(result["questions"]), 5)
+
+        body = " ".join(
+            question["question"] + " " + question["answer"]
+            for question in result["questions"]
+        ).lower()
+        self.assertIn("703", body)
+        self.assertIn("tujuh ratus tiga", body)
+        self.assertIn("634", body)
+        self.assertNotIn("hubungan antara", body)
+
+    def test_uses_document_statements_for_conceptual_questions(self) -> None:
+        material = (
+            "BAB 1\nBILANGAN CACAH\n\n"
+            "Bilangan cacah ialah bilangan yang terdiri dari bilangan asli dan bilangan nol.\n"
+            "Bilangan cacah genap adalah bilangan cacah yang habis dibagi dua.\n"
+            "Bilangan cacah ganjil adalah bilangan cacah yang tidak habis dibagi dua.\n"
+            "Nilai tempat ratusan, puluhan, dan satuan dipelajari pada bagian lain.\n"
+            "Operasi penjumlahan adalah operasi menggabungkan dua bilangan.\n"
+            "Operasi pengurangan adalah operasi mengurangi suatu bilangan.\n"
+            "Contoh: 2 + 3 = 5. Contoh: 9 - 4 = 5.\n"
+        )
+        result = analyze_document(
+            data=material.encode("utf-8"),
+            filename="bilangan_cacah.txt",
+            question_count=5,
+            grade="Grade 4",
+        )
+
+        self.assertEqual(result["detected"]["material"], "Bilangan Cacah")
+        body = " ".join(
+            question["question"] + " " + question["answer"]
+            for question in result["questions"]
+        ).lower()
+        self.assertNotIn("hubungan antara", body)
+        self.assertIn("bilangan cacah", body)
+
+        for question in result["questions"]:
+            self.assertEqual(len(question["options"]), 4)
+            self.assertIn(question["answer"], question["options"])
+            self.assertNotIn("Pilihan lain", " ".join(question["options"]))
+
     def test_rejects_non_math_document(self) -> None:
         imk_text = (
             "Praktikum Interaksi Manusia dan Komputer (IMK) membahas evaluasi heuristik, "
@@ -132,6 +311,39 @@ class PipelineTests(unittest.TestCase):
                 filename="P3_IMK.txt",
                 question_count=5,
             )
+
+    def test_detects_math_after_long_cover_boilerplate(self) -> None:
+        cover = (
+            "Modul Ajar Kurikulum Merdeka Sekolah Dasar Tahun Pelajaran 2026. "
+            "Identitas penyusun, capaian pembelajaran, dan profil pelajar pancasila. "
+        ) * 60
+        body = (
+            "Materi pokok: Penjumlahan dan pengurangan bilangan cacah sampai 1000. "
+            "Nilai tempat ratusan, puluhan, dan satuan. Contoh: 245 + 132 = 377 dan 500 - 125 = 375."
+        )
+        result = analyze_document(
+            data=(cover + "\n\n" + body).encode("utf-8"),
+            filename="modul_ajar_mtk.txt",
+            question_count=5,
+        )
+
+        self.assertEqual(len(result["questions"]), 5)
+
+    def test_detects_unsolved_math_worksheet_and_single_word_topic(self) -> None:
+        worksheet = (
+            "Latihan Pengukuran Waktu Kelas 3 SD. "
+            "Konversi satuan waktu jam, menit, dan detik. "
+            "1 jam = 60 menit. 2 jam = 120 menit. "
+            "Hitung lama kegiatan dari pukul 07.30 sampai pukul 09.00."
+        )
+        result = analyze_document(
+            data=worksheet.encode("utf-8"),
+            filename="latihan_waktu.txt",
+            question_count=5,
+        )
+
+        self.assertTrue(result["detected"]["material_matched"])
+        self.assertEqual(result["detected"]["material"], "Waktu")
 
 
 if __name__ == "__main__":

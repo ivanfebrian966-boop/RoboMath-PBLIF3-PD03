@@ -73,7 +73,8 @@ CL_ORDER = {
 QF_ORDER = {"reproduction": 0, "connection": 1, "reflection": 2}
 
 MATERIAL_STOPWORDS = frozenset(
-    "up to the and of a an for in on let s level levels matematika materi".split()
+    "up to the and of a an for in on let s level levels matematika materi "
+    "sampai dan atau yang di ke dari".split()
 )
 
 ENGLISH_KEYWORDS = {
@@ -123,25 +124,52 @@ ENGLISH_KEYWORDS = {
 MATERIAL_ALIASES = {
     "let's count up to 10": {"menghitung", "berhitung", "bilangan", "sepuluh", "10"},
     "addition up to 10": {"penjumlahan", "tambah", "jumlah", "10"},
-    "reduction up to 10": {"pengurangan", "kurang", "selisih", "10"},
-    "recognizing shapes": {"mengenal", "mengenali", "bangun", "bentuk"},
+    "reduction up to 10": {"pengurangan", "kurang", "selisih", "mengurangi", "10"},
+    "recognizing shapes": {"mengenal", "mengenali", "bangun", "bentuk", "segitiga", "persegi", "lingkaran"},
     "elements of 2-dimensional shapes": {
         "unsur",
         "bangun",
         "datar",
         "sisi",
+        "sudut",
         "titik",
         "segitiga",
+        "persegi",
     },
-    "whole numbers up to 1000": {"bilangan", "cacah", "1000", "ribu"},
-    "measurement of length and weight": {"pengukuran", "panjang", "berat", "mengukur"},
-    "data presentation in tables": {"data", "tabel", "penyajian", "menyajikan"},
+    "whole numbers up to 1000": {"bilangan", "cacah", "1000", "ribu", "ratusan"},
+    "measurement of length and weight": {"pengukuran", "panjang", "berat", "mengukur", "cm", "meter", "kg", "gram"},
+    "data presentation in tables": {"data", "tabel", "penyajian", "menyajikan", "frekuensi"},
     "mathematical sentence": {"kalimat", "matematika", "persamaan", "operasi"},
-    "cara melakukan penjumlahan": {"penjumlahan", "menjumlahkan", "tambah"},
-    "cara melakukan pengurangan": {"pengurangan", "mengurangi", "kurang"},
-    "seperempat dari benda utuh": {"seperempat", "pecahan", "benda", "utuh"},
-    "setengah dari benda utuh": {"setengah", "pecahan", "benda", "utuh"},
+    "cara melakukan penjumlahan": {"penjumlahan", "menjumlahkan", "tambah", "bersusun"},
+    "cara melakukan pengurangan": {"pengurangan", "mengurangi", "kurang", "bersusun"},
+    "seperempat dari benda utuh": {"seperempat", "pecahan", "benda", "utuh", "empat"},
+    "setengah dari benda utuh": {"setengah", "pecahan", "benda", "utuh", "dua"},
     "setengah dari kumpulan benda": {"setengah", "kumpulan", "benda", "pecahan"},
+    "pecahan": {"pecahan", "pembilang", "penyebut", "setengah", "seperempat", "sepertiga", "senilai"},
+    "pecahan dan desimal": {"pecahan", "desimal", "koma", "persen", "persepuluh", "perseratus"},
+    "penjumlahan & pengurangan pecahan": {"penjumlahan", "pengurangan", "pecahan", "penyebut", "pembilang"},
+    "mengurutkan pecahan campuran": {"mengurutkan", "pecahan", "campuran", "pembilang", "penyebut"},
+    "waktu": {"waktu", "jam", "menit", "detik", "pukul", "lama", "hari", "minggu", "bulan", "tahun"},
+    "berat": {"berat", "kilogram", "gram", "ons", "ton", "kuintal", "timbangan", "neraca"},
+    "mengukur panjang benda": {"panjang", "mengukur", "pengukuran", "penggaris", "sentimeter", "meter", "kilometer"},
+    "membandingkan dan mengurutkan panjang benda": {"membandingkan", "mengurutkan", "panjang", "lebih", "pendek"},
+    "sudut": {"sudut", "derajat", "lancip", "tumpul", "siku", "busur"},
+    "bangun datar": {"bangun", "datar", "persegi", "segitiga", "lingkaran", "trapesium", "sisi", "sudut"},
+    "keliling bangun datar": {"keliling", "bangun", "datar", "persegi", "segitiga", "sisi"},
+    "luas daerah bangun datar": {"luas", "daerah", "bangun", "datar", "persegi", "segitiga"},
+    "kubus dan balok": {"kubus", "balok", "rusuk", "sisi", "volume", "jaring", "bangun", "ruang"},
+    "pengukuran luas dan volume": {"pengukuran", "luas", "volume", "kubus", "balok", "satuan"},
+    "data": {"data", "tabel", "diagram", "grafik", "rata", "median", "modus"},
+    "diagram gambar": {"diagram", "gambar", "piktogram", "data", "simbol"},
+    "diagram turus": {"diagram", "turus", "tally", "data", "tabel", "frekuensi"},
+    "pola": {"pola", "barisan", "urutan", "berulang", "selanjutnya"},
+    "posisi benda": {"posisi", "letak", "kanan", "kiri", "atas", "bawah", "depan", "belakang"},
+    "rasio": {"rasio", "perbandingan", "senilai", "skala"},
+    "peluang": {"peluang", "kemungkinan", "dadu", "koin", "kejadian"},
+    "kpk dan fpb": {"kpk", "fpb", "kelipatan", "faktor", "prima", "persekutuan"},
+    "nilai tempat": {"nilai", "tempat", "ratusan", "puluhan", "satuan", "ribuan"},
+    "membandingkan bilangan": {"membandingkan", "bilangan", "lebih", "besar", "kecil", "kurang"},
+    "soal cerita penjumlahan dan pengurangan": {"soal", "cerita", "penjumlahan", "pengurangan", "sisa", "jumlah"},
 }
 
 
@@ -181,12 +209,38 @@ class DatasetCatalog:
         requested_grade: str | None = None,
     ) -> Detection:
         """Menebak kelas/materi lalu mengambil spesifikasi soalnya."""
-        document_tokens = set(content_tokens(text))
-        document_tokens.update(re.findall(r"\d+", text))
+        raw_tokens = content_tokens(text)
+        token_counts: Counter[str] = Counter(raw_tokens)
+        for token in raw_tokens:
+            for suffix in ("nya", "lah", "kah"):
+                if len(token) > len(suffix) + 3 and token.endswith(suffix):
+                    token_counts[token[: -len(suffix)]] += 1
+        token_counts.update(re.findall(r"\d+", text))
+        token_counts.update(
+            token.replace(".", "")
+            for token in re.findall(r"\d{1,3}(?:\.\d{3})+|\d+", text)
+        )
         document_lower = text.lower()
+        heading_lines: list[str] = []
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            # Heading adalah baris pendek di awal dokumen; kalimat panjang
+            # menandakan isi materi sudah dimulai.
+            if len(stripped) > 70:
+                break
+            heading_lines.append(stripped)
+            if len(heading_lines) >= 6:
+                break
+        heading_text = " ".join(heading_lines)[:400]
+        title_tokens = set(content_tokens(heading_text)) | {
+            token.replace(".", "")
+            for token in re.findall(r"\d{1,3}(?:\.\d{3})+|\d+", heading_text)
+        }
 
         material, material_matched = self._match_material(
-            document_tokens, document_lower, concepts
+            token_counts, document_lower, title_tokens, heading_text, concepts
         )
         grade = self._match_grade(text, requested_grade, material, material_matched)
 
@@ -279,7 +333,9 @@ class DatasetCatalog:
         if material.lower() in MATERIAL_ALIASES:
             return set(MATERIAL_ALIASES[material.lower()])
 
-        keywords: set[str] = set(re.findall(r"\d+", material))
+        keywords: set[str] = set()
+        for number in re.findall(r"\d{1,3}(?:\.\d{3})+|\d+", material):
+            keywords.add(number.replace(".", ""))
         for word in re.findall(r"[a-z]+", material.lower()):
             if word in MATERIAL_STOPWORDS:
                 continue
@@ -289,27 +345,66 @@ class DatasetCatalog:
 
     def _match_material(
         self,
-        document_tokens: set[str],
+        token_counts: Counter[str],
         document_lower: str,
+        title_tokens: set[str],
+        heading_text: str,
         concepts: list[str],
     ) -> tuple[str, bool]:
         best_material = ""
         best_score = 0.0
+        best_matches = 0
+        document_tokens = set(token_counts)
+        heading_lower = heading_text.lower()
+        normalized_heading = re.sub(r"[^a-z0-9 ]+", " ", heading_lower)
+        normalized_heading = re.sub(r"\s+", " ", normalized_heading).strip()
 
         for material in self._materials:
             keywords = self.material_keywords(material)
             if not keywords:
                 continue
             matches = keywords & document_tokens
-            score = len(matches) / math.sqrt(len(keywords))
-            if material.lower() in MATERIAL_ALIASES:
-                score *= 1.5
-            if material.lower() in document_lower:
-                score += 0.5
-            if score > best_score:
-                best_material, best_score = material, score
+            if not matches:
+                continue
 
-        if best_score >= 0.55 and len(self.material_keywords(best_material) & document_tokens) >= 2:
+            # Bobot frekuensi token utuh + kecocokan pada judul/baris pertama
+            weighted_hits = sum(
+                1.0 + 0.30 * min(3, token_counts[kw] - 1)
+                for kw in matches
+            )
+            score = weighted_hits / math.sqrt(len(keywords))
+            title_overlap = len(matches & title_tokens)
+            if title_overlap:
+                score += 0.45 * title_overlap
+            if material.lower() in MATERIAL_ALIASES:
+                score *= 1.45
+
+            # Nama materi yang tertulis pada judul/heading adalah sinyal paling
+            # kuat; tanpa bobot besar, kata umum seperti "nilai" dan "tempat"
+            # bisa mengalahkan topik utama dokumen.
+            phrase = re.sub(r"[^a-z0-9 ]+", " ", material.lower()).strip()
+            phrase = re.sub(r"\s+", " ", phrase)
+            if (phrase and phrase in normalized_heading) or (
+                material.lower() in heading_lower
+            ):
+                score += 2.6
+            elif material.lower() in document_lower:
+                score += 0.25
+
+            # Nama materi yang benar-benar muncul berulang di dokumen jauh lebih
+            # kuat daripada kata-kata umum seperti "nilai" atau "tempat".
+            phrase_hits = document_lower.count(phrase) if phrase else 0
+            if phrase_hits:
+                score += min(4.0, 0.9 * math.log1p(phrase_hits))
+
+            if score > best_score:
+                best_material, best_score, best_matches = material, score, len(matches)
+
+        if best_material and best_score >= 0.55 and (
+            best_matches >= 2
+            or best_material.lower() in document_lower
+            or len(self.material_keywords(best_material)) == 1
+        ):
             return best_material, True
         return (concepts[0] if concepts else "Materi Matematika"), False
 

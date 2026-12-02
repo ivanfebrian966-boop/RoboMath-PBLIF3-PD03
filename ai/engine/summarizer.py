@@ -22,10 +22,15 @@ STOPWORDS = frozenset(
 
 CUE_WORDS = (
     "adalah",
+    "ialah",
     "yaitu",
+    "yakni",
     "merupakan",
     "disebut",
+    "dinamakan",
     "dinyatakan",
+    "maksudnya",
+    "sama artinya",
     "rumus",
     "definisi",
     "contoh",
@@ -34,12 +39,148 @@ CUE_WORDS = (
     "maka",
     "artinya",
 )
+EXERCISE_STARTERS = (
+    "tentukan",
+    "bacalah",
+    "susunlah",
+    "hitunglah",
+    "kerjakan",
+    "jawablah",
+    "sebutkan",
+    "berilah",
+    "lengkapi",
+    "pasangkan",
+    "carilah",
+    "buatlah",
+    "urutkan",
+    "tulislah",
+    "tuliskan",
+    "pilihlah",
+)
 MATH_PATTERN = re.compile(r"\d|[+\-×÷=]")
 SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 BULLET_PATTERN = re.compile(r"^\s*(?:[-•*\u2013\u2014]|\d+[.)])\s*")
 URL_PATTERN = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 NON_CONCEPT_TOKENS = frozenset({"www", "http", "https", "com", "org", "net", "edu", "pdf", "html", "php"})
+FURNITURE_PATTERNS = (
+    re.compile(r"^bab\s+\d+", re.IGNORECASE),
+    re.compile(r"^matematika\s+untuk\s+sd", re.IGNORECASE),
+    re.compile(r"^\d+\s+matematika\s+untuk\s+sd", re.IGNORECASE),
+    re.compile(
+        r"^(?:\d+\s+)?cepat\s+cerdas\s+belajar\s+matematika",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^(?:ratusan|puluhan|satuan|ribuan)(?:\s+(?:ratusan|puluhan|satuan|ribuan))+$",
+        re.IGNORECASE,
+    ),
+)
+ACTIVITY_HEADING = re.compile(
+    r"^(?:ayo|aktivitas|kegiatan|uji|latihan|evaluasi|asesmen|proyek)\b",
+    re.IGNORECASE,
+)
+
+# Istilah matematika SD yang layak dijadikan konsep kunci. Dibandingkan sebagai
+# frasa utuh agar hasilnya tidak menjadi potongan tabel seperti "puluhan satuan".
+MATH_CONCEPT_TERMS = (
+    "nilai tempat",
+    "bilangan cacah",
+    "bilangan bulat",
+    "bilangan prima",
+    "bilangan asli",
+    "lambang bilangan",
+    "garis bilangan",
+    "pola bilangan",
+    "barisan bilangan",
+    "operasi hitung",
+    "hitung campuran",
+    "soal cerita",
+    "kalimat matematika",
+    "penjumlahan",
+    "pengurangan",
+    "perkalian",
+    "pembagian",
+    "pecahan",
+    "pembilang",
+    "penyebut",
+    "desimal",
+    "persen",
+    "kpk",
+    "fpb",
+    "kelipatan",
+    "faktor",
+    "faktorisasi prima",
+    "bangun datar",
+    "bangun ruang",
+    "segitiga",
+    "persegi panjang",
+    "persegi",
+    "lingkaran",
+    "trapesium",
+    "jajar genjang",
+    "belah ketupat",
+    "layang-layang",
+    "kubus",
+    "balok",
+    "tabung",
+    "kerucut",
+    "prisma",
+    "limas",
+    "bola",
+    "sisi",
+    "rusuk",
+    "titik sudut",
+    "sudut",
+    "keliling",
+    "luas",
+    "volume",
+    "luas permukaan",
+    "jaring-jaring",
+    "simetri lipat",
+    "simetri putar",
+    "satuan panjang",
+    "satuan berat",
+    "satuan waktu",
+    "pengukuran",
+    "panjang",
+    "berat",
+    "waktu",
+    "jam",
+    "menit",
+    "kilogram",
+    "gram",
+    "meter",
+    "sentimeter",
+    "milimeter",
+    "rupiah",
+    "uang",
+    "tabel",
+    "diagram batang",
+    "diagram garis",
+    "diagram gambar",
+    "piktogram",
+    "turus",
+    "data",
+    "rata-rata",
+    "median",
+    "modus",
+    "peluang",
+    "rasio",
+    "perbandingan",
+    "skala",
+    "koordinat",
+    "ratusan",
+    "puluhan",
+    "satuan",
+    "ribuan",
+    "membaca bilangan",
+    "menulis bilangan",
+    "membandingkan bilangan",
+    "mengurutkan bilangan",
+    "menghitung",
+    "berhitung",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +188,49 @@ class Summary:
     sentences: list[str]
     key_concepts: list[str]
     statistics: dict[str, int]
+
+
+def garbled_token_ratio(text: str) -> float:
+    """Perkiraan proporsi token hasil OCR yang tidak menyerupai kata."""
+    tokens = TOKEN_PATTERN.findall(text.lower())
+    if not tokens:
+        return 0.0
+
+    suspicious = 0
+    for token in tokens:
+        if token.isdigit():
+            continue
+        if len(token) <= 2:
+            suspicious += 1
+        elif not re.search(r"[aeiou]", token):
+            suspicious += 1
+        elif len(set(token)) <= 2:
+            suspicious += 1
+
+    return suspicious / len(tokens)
+
+
+def is_heading_like(sentence: str) -> bool:
+    """Deteksi judul bagian, label tabel, dan teks halaman yang bukan kalimat materi."""
+    stripped = sentence.strip()
+    if not stripped:
+        return True
+    if any(pattern.search(stripped) for pattern in FURNITURE_PATTERNS):
+        return True
+
+    words = stripped.split()
+    if len(words) <= 2:
+        return True
+    if len(words) <= 6 and ACTIVITY_HEADING.match(stripped):
+        return True
+    if (
+        len(words) <= 8
+        and stripped[0].isupper()
+        and not stripped.endswith((".", "!", "?", ";", ":"))
+        and not MATH_PATTERN.search(stripped)
+    ):
+        return True
+    return False
 
 
 def summarize(text: str, sentence_count: int = 8) -> Summary:
@@ -63,22 +247,36 @@ def summarize(text: str, sentence_count: int = 8) -> Summary:
 
     scored: list[tuple[float, int, str]] = []
     for index, sentence in enumerate(sentences):
+        if is_heading_like(sentence):
+            continue
         tokens = content_tokens(sentence)
         has_equation = "=" in sentence and bool(MATH_PATTERN.search(sentence))
         if len(tokens) < 2 and not has_equation:
             continue
+        # Kalimat utuh lebih layak menjadi ringkasan daripada judul/potongan tabel.
+        if len(tokens) < 4 and not has_equation:
+            continue
 
-        score = sum(term_frequencies[token] for token in tokens) / math.sqrt(len(tokens))
+        if tokens:
+            score = sum(term_frequencies[token] for token in tokens) / math.sqrt(len(tokens))
+        else:
+            score = 0.0
         if has_equation:
-            score += 5.0
+            score += 3.5
         elif MATH_PATTERN.search(sentence):
             score += 1.5
         if any(cue in sentence.lower() for cue in CUE_WORDS):
-            score += 1.5
+            score += 2.5
         if index < max(1, int(len(sentences) * 0.15)):
             score += 1.0
         if len(tokens) > 60:
             score *= 0.6
+        if sentence.rstrip()[-1] not in ".!?;:" and not has_equation:
+            score *= 0.55
+        if sentence.lstrip().lower().startswith(EXERCISE_STARTERS):
+            score -= 3.0
+        if sentence.rstrip().endswith("?"):
+            score -= 1.5
         scored.append((score, index, sentence))
 
     chosen: list[tuple[int, str]] = []
@@ -122,6 +320,8 @@ def split_sentences(text: str) -> list[str]:
             any(char.isdigit() for char in sentence) and MATH_PATTERN.search(sentence)
         ):
             continue
+        if is_heading_like(sentence):
+            continue
         result.append(sentence)
     return result
 
@@ -136,14 +336,16 @@ def content_tokens(text: str) -> list[str]:
 
 
 def extract_key_concepts(sentences: list[str], limit: int = 8) -> list[str]:
-    """Mengambil istilah tunggal dan pasangan istilah yang paling sering muncul."""
+    """Mengambil istilah matematika dan pasangan istilah yang paling sering muncul."""
     counts: Counter[str] = Counter()
     bigrams: Counter[str] = Counter()
+    lowered_sentences = [sentence.lower() for sentence in sentences]
+    term_hits: Counter[str] = Counter()
 
-    for sentence in sentences:
+    for sentence, lowered in zip(sentences, lowered_sentences):
         tokens = [
             token
-            for token in TOKEN_PATTERN.findall(sentence.lower())
+            for token in TOKEN_PATTERN.findall(lowered)
             if token not in STOPWORDS
         ]
         words = [
@@ -157,12 +359,24 @@ def extract_key_concepts(sentences: list[str], limit: int = 8) -> list[str]:
             for index in range(len(words) - 1)
         )
 
-    concepts = [
+    for term in MATH_CONCEPT_TERMS:
+        pattern = re.compile(rf"(?<!\w){re.escape(term)}(?!\w)", re.IGNORECASE)
+        hits = sum(len(pattern.findall(sentence)) for sentence in lowered_sentences)
+        if hits:
+            term_hits[term] = hits
+
+    concepts: list[str] = [
+        phrase for phrase, _count in term_hits.most_common()
+    ]
+
+    concepts.extend(
         phrase
         for phrase, count in bigrams.most_common()
-        if count >= 2 and phrase not in counts
-    ]
-    concepts.extend(word for word, _count in counts.most_common())
+        if count >= 2 and phrase not in counts and phrase not in concepts
+    )
+    concepts.extend(
+        word for word, _count in counts.most_common() if word not in concepts
+    )
 
     unique: list[str] = []
     seen: set[str] = set()
@@ -177,16 +391,58 @@ def extract_key_concepts(sentences: list[str], limit: int = 8) -> list[str]:
 
 
 def find_source_sentence(concept: str, sentences: list[str], fallback: str = "") -> str:
-    """Mencari kalimat ringkasan yang paling relevan dengan suatu istilah."""
+    """Mencari kalimat penjelas yang paling relevan dengan suatu istilah."""
     needles = {token for token in content_tokens(concept)}
     if not needles:
         return fallback or (sentences[0] if sentences else "")
 
+    concept_lower = concept.lower().strip()
+    definition_verbs = (
+        r"(?:adalah|ialah|merupakan|yaitu|yakni|disebut|dinamakan|"
+        r"sama\s+artinya(?:\s+dengan)?|artinya)"
+    )
+    definition_pattern = re.compile(
+        rf"^(?:definisi\s+)?{re.escape(concept_lower)}\s+{definition_verbs}\b",
+        re.IGNORECASE,
+    )
+
     best: str | None = None
-    best_overlap = 0
+    best_score = float("-inf")
     for sentence in sentences:
-        overlap = len(needles & set(content_tokens(sentence)))
-        if overlap > best_overlap:
-            best, best_overlap = sentence, overlap
+        if is_heading_like(sentence):
+            continue
+        tokens = content_tokens(sentence)
+        overlap = len(needles & set(tokens))
+        if overlap == 0:
+            continue
+
+        lowered = sentence.lower()
+        score = overlap * 5.0
+        if definition_pattern.match(lowered):
+            score += 8.0
+        elif lowered.startswith(concept_lower):
+            score += 3.0
+        elif concept_lower in lowered[:60]:
+            score += 1.5
+        if sentence.rstrip().endswith(("?", "!")):
+            score -= 4.0
+        if sentence.lstrip().startswith(("=", "+", "-", "×", "÷")):
+            score -= 3.0
+        if tokens and all(token.isdigit() for token in tokens):
+            score -= 3.0
+        if any(cue in lowered for cue in CUE_WORDS):
+            score += 2.0
+        if garbled_token_ratio(sentence) > 0.5:
+            score -= 8.0
+        if sentence.lstrip().lower().startswith(EXERCISE_STARTERS):
+            score -= 4.0
+        if sentence.rstrip()[-1] not in ".!?;:":
+            score -= 1.5
+        if 4 <= len(tokens) <= 40:
+            score += 1.5
+        score += min(len(tokens), 20) / 20
+
+        if score > best_score:
+            best, best_score = sentence, score
 
     return best or fallback or (sentences[0] if sentences else "")

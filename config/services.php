@@ -41,7 +41,7 @@ return [
         'python' => [
             'url' => env('AI_PYTHON_URL', 'http://127.0.0.1:8765'),
             'token' => env('AI_PYTHON_TOKEN', 'algokids-local-secret'),
-            'timeout' => (int) env('AI_PYTHON_TIMEOUT', 60),
+            'timeout' => (int) env('AI_PYTHON_TIMEOUT', 180),
         ],
     ],
 
