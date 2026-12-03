@@ -18,10 +18,10 @@
     </div>
 
     <!-- 2. CARD STATISTIK / KPI (Putih 4 Kolom Sesuai Mockup) -->
-    <div class="bg-white rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 shadow-xs border border-slate-100">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+    <div class="bg-white rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 shadow-xs border border-[#EDE7DB]">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-0">
             {{-- Total Soal --}}
-            <div class="space-y-1">
+            <div class="space-y-1 pr-4 pb-4 border-r border-b border-slate-100 sm:border-b-0 sm:pb-0 sm:pr-6">
                 <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">TOTAL SOAL</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[#EF4444] leading-tight font-poppins">
                     {{ $totalQuizzes }}
@@ -30,7 +30,7 @@
             </div>
 
             {{-- Soal Selesai --}}
-            <div class="space-y-1 pt-3 sm:pt-0 sm:pl-6">
+            <div class="space-y-1 pl-4 pb-4 border-b border-slate-100 sm:border-b-0 sm:pb-0 sm:px-6 sm:border-r">
                 <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">SOAL SELESAI</span>
                 <div class="text-2xl sm:text-3xl font-extrabold leading-tight flex items-baseline gap-1 font-poppins">
                     <span class="text-[#10B981]">{{ $completedQuizzesCount }}</span>
@@ -40,7 +40,7 @@
             </div>
 
             {{-- Poin Diperoleh --}}
-            <div class="space-y-1 pt-3 sm:pt-0 sm:pl-6">
+            <div class="space-y-1 pt-4 pr-4 border-r border-slate-100 sm:pt-0 sm:px-6">
                 <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">POIN DIPEROLEH</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[#F59E0B] leading-tight font-poppins">
                     +{{ $totalEarnedPoints }}
@@ -49,7 +49,7 @@
             </div>
 
             {{-- Kemajuan --}}
-            <div class="space-y-1 pt-3 sm:pt-0 sm:pl-6">
+            <div class="space-y-1 pt-4 pl-4 sm:pt-0 sm:pl-6">
                 <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">KEMAJUAN</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[#2563EB] leading-tight font-poppins">
                     {{ $overallProgressPercent }}%
@@ -61,12 +61,12 @@
         </div>
     </div>
 
-    <!-- 3. PENCARIAN & STATUS FILTER -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        {{-- Search Input (Pill Bulat Putih) --}}
-        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-            <div class="relative w-full min-w-[220px] flex-1 max-w-md">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+    <!-- 3. PENCARIAN, MASUKKAN KODE KELAS & STATUS FILTER -->
+    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
+        {{-- Search Input + Tombol Kode Kelas --}}
+        <div class="flex flex-col sm:flex-row sm:flex-1 sm:items-center gap-3 min-w-0">
+            <div class="relative w-full sm:max-w-md flex-1">
+                <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                     </svg>
@@ -74,7 +74,7 @@
                 <input type="text"
                        x-model="searchQuery"
                        placeholder="Cari topik latihan..."
-                       class="w-full pl-9 pr-9 py-2.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition shadow-2xs font-poppins">
+                       class="w-full pl-10 pr-9 py-2.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition shadow-2xs font-poppins">
                 <button x-show="searchQuery.length > 0"
                         @click="searchQuery = ''"
                         class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 font-bold text-xs"
@@ -85,32 +85,33 @@
 
             <button type="button"
                @click="$dispatch('open-class-join-modal')"
-               class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-black text-teal-800 transition hover:border-teal-300 hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 sm:flex-none"
+               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#C6F6DC] hover:bg-[#A7F3D0] border border-[#A7F3D0] sm:border-teal-200 sm:bg-teal-50 sm:hover:bg-teal-100 px-5 py-3 sm:py-2 sm:px-4 text-xs sm:text-xs font-extrabold text-[#065F46] sm:text-teal-800 transition focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 cursor-pointer"
                aria-label="Masuk kelas dengan kode dari guru untuk mendapatkan akses soal">
-                <span aria-hidden="true">🏫</span>
-                <span>Masuk Kelas dengan Kode</span>
-                <span aria-hidden="true">+</span>
+                <span class="sm:hidden">Masukkan Kode Kelas</span>
+                <span class="hidden sm:inline-flex items-center gap-2">
+                    <span>Masuk Kelas dengan Kode</span>
+                </span>
             </button>
         </div>
 
         {{-- Status Filter Buttons (Semua, Belum selesai, Selesai) --}}
-        <div class="flex items-center gap-1 bg-slate-100/80 p-1 rounded-full font-poppins self-end sm:self-auto">
+        <div class="grid grid-cols-3 sm:flex items-center gap-1 bg-[#EFECE5] sm:bg-slate-100/80 p-1 rounded-full font-poppins w-full sm:w-auto">
             <button type="button" 
                     @click="statusFilter = 'all'" 
-                    :class="statusFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-500 hover:text-slate-800 font-bold bg-transparent'"
-                    class="px-3.5 py-1.5 rounded-full text-xs transition-all">
+                    :class="statusFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-600 hover:text-slate-800 font-bold bg-transparent'"
+                    class="px-3.5 py-2 sm:py-1.5 rounded-full text-xs transition-all text-center">
                 Semua
             </button>
             <button type="button" 
                     @click="statusFilter = 'uncompleted'" 
-                    :class="statusFilter === 'uncompleted' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-500 hover:text-slate-800 font-bold bg-transparent'"
-                    class="px-3.5 py-1.5 rounded-full text-xs transition-all">
+                    :class="statusFilter === 'uncompleted' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-600 hover:text-slate-800 font-bold bg-transparent'"
+                    class="px-3.5 py-2 sm:py-1.5 rounded-full text-xs transition-all text-center">
                 Belum selesai
             </button>
             <button type="button" 
                     @click="statusFilter = 'completed'" 
-                    :class="statusFilter === 'completed' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-500 hover:text-slate-800 font-bold bg-transparent'"
-                    class="px-3.5 py-1.5 rounded-full text-xs transition-all">
+                    :class="statusFilter === 'completed' ? 'bg-white text-slate-900 shadow-2xs font-extrabold' : 'text-slate-600 hover:text-slate-800 font-bold bg-transparent'"
+                    class="px-3.5 py-2 sm:py-1.5 rounded-full text-xs transition-all text-center">
                 Selesai
             </button>
         </div>
