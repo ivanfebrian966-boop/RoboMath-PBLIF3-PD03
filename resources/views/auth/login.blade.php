@@ -64,10 +64,10 @@ body{
 }
 
 .hero p{color:var(--muted);line-height:1.6;max-width:420px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:440px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:460px}
 .tile{
-  aspect-ratio:1;border-radius:26px;color:#fff;display:grid;place-items:center;
-  font-family:'Poppins',sans-serif;font-weight:800;font-size:44px;
+  aspect-ratio:1;border-radius:22px;color:#fff;display:grid;place-items:center;
+  font-family:'Poppins',sans-serif;font-weight:800;font-size:40px;
   box-shadow:0 14px 28px -12px rgba(0,0,0,.28);
 }
 .tile{
@@ -75,9 +75,10 @@ body{
   animation:pop .6s cubic-bezier(.34,1.56,.64,1) both, float 4s ease-in-out infinite;
   animation-delay:var(--d,0s), calc(var(--d,0s) + .6s);
 }
-.tile.r{background:var(--red);--rot:-5deg;--d:.1s}
+.tile.g{background:var(--green);--rot:-5deg;--d:.1s}
 .tile.b{background:var(--blue);--rot:3deg;--y:10px;--d:.25s}
 .tile.o{background:var(--orange);--rot:-2deg;--d:.4s}
+.tile.m{background:var(--red);--rot:4deg;--y:8px;--d:.55s}
 @keyframes pop{from{opacity:0;transform:translateY(24px) scale(.6) rotate(calc(var(--rot) - 12deg))}
   to{opacity:1;transform:translateY(var(--y)) scale(1) rotate(var(--rot))}}
 @keyframes float{0%,100%{transform:translateY(var(--y)) rotate(var(--rot))}
@@ -175,9 +176,10 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(52,1
     <p>Kumpulkan poin, selesaikan tantangan hari ini, dan raih prestasi terbaikmu.</p>
 
     <div class="tiles" aria-hidden="true">
-      <div class="tile r">+</div>
+      <div class="tile g">+</div>
       <div class="tile b">&times;</div>
       <div class="tile o">&divide;</div>
+      <div class="tile m">&minus;</div>
     </div>
   </section>
  

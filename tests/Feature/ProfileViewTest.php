@@ -46,9 +46,10 @@ class ProfileViewTest extends TestCase
         $response->assertSee('TOTAL POIN');
         $response->assertSee('SOAL SELESAI');
         $response->assertSee('STATUS AKUN');
-        $response->assertSee('Hari Streak');
+        $response->assertSee('hari beruntun');
         $response->assertSee('Informasi akun');
         $response->assertSee('Edit profil');
+        $response->assertSee('Ubah data');
         $response->assertSee('KELAS');
     }
 }

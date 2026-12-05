@@ -146,9 +146,9 @@
                         Dashboard &rarr;
                     </a>
                 @else
-                    {{-- Tombol Masuk: Hijau #10B981 --}}
+                    {{-- Tombol Masuk: Biru #3478F6 --}}
                     <a href="{{ route('login') }}"
-                       class="border border-[#10B981] text-[#10B981] hover:bg-[#10B981] hover:text-white px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap font-bold">
+                       class="bg-[#3478F6] hover:bg-[#1D78F5] text-white px-4 sm:px-5 py-1.5 rounded-full shadow-sm hover:shadow-md transition-all duration-200 whitespace-nowrap font-bold">
                         Masuk
                     </a>
                 @endauth
@@ -247,19 +247,32 @@
 
         {{-- Interactive Math Card Mockup with Floating Elements --}}
         <div class="relative max-w-md mx-auto pt-4 pb-2 px-6">
-            {{-- Red '+' on left --}}
-            <div class="absolute -left-4 sm:-left-8 top-12 w-12 sm:w-14 h-12 sm:h-14 bg-[#FF3B30] rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black shadow-lg shadow-red-500/25 select-none z-10">
-                +
+            {{-- Red '-' on upper left --}}
+            <div class="float-a absolute left-0 sm:-left-3 -top-2 z-10 select-none">
+                <div class="w-11 sm:w-12 h-11 sm:h-12 bg-[#FF3B30] rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black shadow-lg shadow-red-500/25 -rotate-12">
+                    &minus;
+                </div>
             </div>
 
-            {{-- Yellow-orange '+' on upper right --}}
-            <div class="absolute -right-2 sm:-right-6 -top-2 w-10 sm:w-12 h-10 sm:h-12 bg-[#FF9500] rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-black shadow-md shadow-orange-500/25 select-none z-10">
-                +
+            {{-- Green '+' on lower left --}}
+            <div class="float-b absolute -left-1 sm:-left-5 bottom-2 z-10 select-none">
+                <div class="w-11 sm:w-12 h-11 sm:h-12 bg-[#10B981] rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black shadow-lg shadow-emerald-500/25 -rotate-12">
+                    +
+                </div>
             </div>
 
-            {{-- Blue 'x' on lower right --}}
-            <div class="absolute -right-3 sm:-right-8 bottom-6 w-12 sm:w-14 h-12 sm:h-14 bg-[#3478F6] rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-black shadow-lg shadow-blue-500/25 select-none z-10">
-                &#10006;
+            {{-- Orange '÷' on upper right --}}
+            <div class="float-c absolute right-0 sm:-right-3 -top-2 z-10 select-none">
+                <div class="w-11 sm:w-12 h-11 sm:h-12 bg-[#FF9500] rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black shadow-lg shadow-orange-500/25 rotate-12">
+                    &divide;
+                </div>
+            </div>
+
+            {{-- Blue '×' on lower right --}}
+            <div class="float-a absolute -right-1 sm:-right-5 bottom-2 z-10 select-none">
+                <div class="w-11 sm:w-12 h-11 sm:h-12 bg-[#3478F6] rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-black shadow-lg shadow-blue-500/25 rotate-12">
+                    &#10006;
+                </div>
             </div>
 
             {{-- Central Card --}}
@@ -284,7 +297,7 @@
                 </div>
 
                 <div class="text-[11px] sm:text-xs text-slate-500 font-medium">
-                    Benar! 7 &times; 8 = 56. Kamu dapat <span class="font-bold text-[#10B981]">+10 poin</span>.
+                    &#10003; Benar! 7 &times; 8 = 56. Kamu dapat <span class="font-bold text-[#10B981]">+10 poin</span>.
                 </div>
             </div>
         </div>
@@ -559,7 +572,7 @@
                             <li><a href="#hero" class="hover:text-[#FF9500] transition-colors">Beranda</a></li>
                             <li><a href="#fitur" class="hover:text-[#3478F6] transition-colors">Fitur AI</a></li>
                             <li><a href="#modul" class="hover:text-[#10B981] transition-colors">Modul SD</a></li>
-                            <li><a href="{{ route('login') }}" class="hover:text-[#10B981] transition-colors">Masuk</a></li>
+                            <li><a href="{{ route('login') }}" class="hover:text-[#3478F6] transition-colors">Masuk</a></li>
                         </ul>
                     </div>
 
