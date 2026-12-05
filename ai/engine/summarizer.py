@@ -58,6 +58,11 @@ EXERCISE_STARTERS = (
     "pilihlah",
 )
 MATH_PATTERN = re.compile(r"\d|[+\-×÷=]")
+LEAD_IN_PATTERN = re.compile(
+    r"\b(?:sebagai berikut|di bawah ini|pada gambar|jika digambarkan|"
+    r"perhatikan (?:gambar|tabel|diagram)|tampak seperti)\b",
+    re.IGNORECASE,
+)
 SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 BULLET_PATTERN = re.compile(r"^\s*(?:[-•*\u2013\u2014]|\d+[.)])\s*")
@@ -267,12 +272,17 @@ def summarize(text: str, sentence_count: int = 8) -> Summary:
             score += 1.5
         if any(cue in sentence.lower() for cue in CUE_WORDS):
             score += 2.5
+        if LEAD_IN_PATTERN.search(sentence):
+            score *= 0.5
         if index < max(1, int(len(sentences) * 0.15)):
             score += 1.0
         if len(tokens) > 60:
             score *= 0.6
         if sentence.rstrip()[-1] not in ".!?;:" and not has_equation:
             score *= 0.55
+        # Kalimat yang berakhir dengan titik dua biasanya hanya pengantar daftar.
+        if sentence.rstrip().endswith(":"):
+            score *= 0.6
         if sentence.lstrip().lower().startswith(EXERCISE_STARTERS):
             score -= 3.0
         if sentence.rstrip().endswith("?"):
@@ -432,6 +442,8 @@ def find_source_sentence(concept: str, sentences: list[str], fallback: str = "")
             score -= 3.0
         if any(cue in lowered for cue in CUE_WORDS):
             score += 2.0
+        if LEAD_IN_PATTERN.search(sentence):
+            score -= 4.0
         if garbled_token_ratio(sentence) > 0.5:
             score -= 8.0
         if sentence.lstrip().lower().startswith(EXERCISE_STARTERS):

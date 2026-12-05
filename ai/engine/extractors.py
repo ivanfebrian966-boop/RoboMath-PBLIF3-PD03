@@ -198,6 +198,96 @@ def _page_needs_ocr(text: str) -> bool:
     return not is_readable_text(normalized)
 
 
+def _line_signature(line: str) -> str:
+    """Ciri baris tanpa simbol/nomor halaman, dipakai untuk mendeteksi header/footer berulang."""
+    normalized = re.sub(r"[^\w\s]+", " ", line.strip().lower())
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if len(normalized) < 10:
+        return ""
+    return re.sub(r"\d+", "#", normalized)
+
+
+def _boilerplate_signatures(pages: list[str]) -> set[str]:
+    """Baris yang muncul di sebagian besar halaman biasanya hanya header/footer."""
+    if len(pages) < 3:
+        return set()
+
+    counts: dict[str, int] = {}
+    for page in pages:
+        signatures = {
+            signature
+            for signature in (
+                _line_signature(line)
+                for line in normalize_text(page).split("\n")
+            )
+            if signature
+        }
+        for signature in signatures:
+            counts[signature] = counts.get(signature, 0) + 1
+
+    threshold = max(3, int(len(pages) * 0.6 + 0.999))
+    return {
+        signature
+        for signature, count in counts.items()
+        if count >= threshold
+    }
+
+
+def _meaningful_text_length(text: str, boilerplate: set[str]) -> int:
+    """Panjang teks halaman setelah membuang header/footer berulang."""
+    total = 0
+    for line in normalize_text(text).split("\n"):
+        signature = _line_signature(line)
+        if signature and signature in boilerplate:
+            continue
+        total += len(line.strip())
+    return total
+
+
+def _page_image_ratio(page) -> float:
+    """Perkiraan luas gambar pada halaman (0.0 - 1.0)."""
+    try:
+        rect = page.rect
+        page_area = max(1.0, float(rect.width) * float(rect.height))
+        covered = 0.0
+        for info in page.get_image_info():
+            bbox = info.get("bbox")
+            if not bbox:
+                continue
+            width = max(0.0, float(bbox[2]) - float(bbox[0]))
+            height = max(0.0, float(bbox[3]) - float(bbox[1]))
+            covered += width * height
+        return min(1.0, covered / page_area)
+    except Exception:
+        return 0.0
+
+
+def _needs_ocr_for_page(text: str, boilerplate: set[str], image_ratio: float) -> bool:
+    """Halaman hasil scan sering hanya menyisakan header/footer di lapisan teks."""
+    if _page_needs_ocr(text):
+        return True
+
+    return image_ratio >= 0.5 and _meaningful_text_length(text, boilerplate) < 120
+
+
+def _strip_boilerplate(pages: list[str]) -> list[str]:
+    """Buang header/footer yang berulang di banyak halaman."""
+    boilerplate = _boilerplate_signatures(pages)
+    if not boilerplate:
+        return pages
+
+    cleaned: list[str] = []
+    for page in pages:
+        kept: list[str] = []
+        for line in page.split("\n"):
+            signature = _line_signature(line)
+            if signature and signature in boilerplate:
+                continue
+            kept.append(line)
+        cleaned.append("\n".join(kept))
+    return cleaned
+
+
 def normalize_text(text: str) -> str:
     """Merapikan karakter sebelum proses peringkasan."""
     text = unicodedata.normalize("NFKC", text)
@@ -304,7 +394,6 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
         page_limit = min(total_pages, MAX_PDF_PAGES)
         chosen: list[str] = []
         methods: list[str] = []
-        ocr_candidates: list[int] = []
 
         for index in range(page_limit):
             candidates: list[tuple[str, str]] = []
@@ -335,7 +424,18 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
             chosen.append(best_text)
             methods.append(method)
 
-            if _page_needs_ocr(best_text):
+        # Halaman scan biasanya tetap menghasilkan header/footer di lapisan teks,
+        # sehingga skor teks terlihat wajar. Bandingkan dengan baris yang berulang
+        # di banyak halaman agar halaman seperti itu tetap di-OCR.
+        boilerplate = _boilerplate_signatures(chosen)
+        ocr_candidates: list[int] = []
+        for index, page_text in enumerate(chosen):
+            image_ratio = (
+                _page_image_ratio(fitz_document[index])
+                if fitz_document is not None
+                else 0.0
+            )
+            if _needs_ocr_for_page(page_text, boilerplate, image_ratio):
                 ocr_candidates.append(index)
 
         ocr_pages = 0
@@ -361,7 +461,8 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
                     methods[index] = "ocr"
                     ocr_pages += 1
 
-        text = "\n\n".join(chosen)
+        chosen = _strip_boilerplate(chosen)
+
         ocr_methods = methods.count("ocr")
         if ocr_methods == 0:
             method = "pymupdf" if methods.count("pymupdf") > methods.count("pypdf") else "pypdf"
@@ -378,11 +479,12 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
             if page and is_readable_text(normalize_text(page))
         ]
         if readable_pages:
-            filtered = [
+            chosen = [
                 page if not page or is_readable_text(normalize_text(page)) else ""
                 for page in chosen
             ]
-            text = "\n\n".join(page for page in filtered if page)
+
+        text = "\n\n".join(page for page in chosen if page)
 
         return text, total_pages, method, ocr_pages
     finally:

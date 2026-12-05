@@ -152,7 +152,7 @@
                     </div>
                     <div>
                         <h3 class="font-black text-lg text-slate-800">Generate Soal Otomatis dengan AI</h3>
-                        <p class="text-xs text-slate-500 font-semibold">Buat butir soal essay uraian atau pilihan ganda dengan kurikulum SD RoboMath.</p>
+                        <p class="text-xs text-slate-500 font-semibold">Buat butir soal essay uraian atau pilihan ganda dengan kurikulum SD RoboMath. Setiap generate menghasilkan soal baru.</p>
                     </div>
                 </div>
                 <button type="button" @click="openModal = false" :disabled="isLoading" class="text-slate-400 hover:text-slate-700 font-black text-xl">✕</button>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import random
 import sys
 import tempfile
 import unittest
@@ -13,9 +14,20 @@ from xml.sax.saxutils import escape
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engine.classifier import NonMathDocumentError  # noqa: E402
+from engine.exampaper import (  # noqa: E402
+    build_variant,
+    format_number,
+    normalize_numbers,
+    parse_exam_items,
+    parse_exam_paper,
+    safe_eval,
+)
 from engine.extractors import (  # noqa: E402
     DocumentExtractionError,
+    _boilerplate_signatures,
+    _needs_ocr_for_page,
     _page_needs_ocr,
+    _strip_boilerplate,
     _text_score,
     extract_document,
     is_readable_text,
@@ -37,6 +49,48 @@ menggabungkan dua kumpulan benda menjadi satu kumpulan. Contohnya, 3 + 4 = 7. \
 Jadi Ani memiliki 3 apel dan mendapat 4 apel lagi sehingga menjadi 7 apel. \
 Pengurangan adalah operasi mengurangi nilai suatu bilangan. Contoh lain, 9 - 2 = 7. \
 Bilangan cacah dipakai untuk menghitung banyak benda di sekitar kita."""
+
+SAMPLE_EXAM = """Soal Ujian Matematika SD
+
+1. Hasil dari 500 + 75 x 12 adalah....
+A. 6.900
+B. 1.400
+C. 900
+D. 587
+
+2. Hasil dari 8 - 4 : (-2) + 6 adalah....
+A. 1
+B. 4
+C. 12
+D. 16
+
+3. FPB dari 27, 45 dan 63 adalah....
+A. 3
+B. 8
+C. 9
+D. 10
+
+4. Hasil penjualan kue Bu Ipah selama satu minggu adalah: 21, 30, 20, 27, 25, 22 dan 30.
+Rata-rata penjualan kue tersebut adalah....
+A. 24
+B. 25
+C. 26
+D. 27
+
+5. Data nilai ulangan beberapa siswa: 5, 6, 5, 8, 8, 8, 9, 6, 7, 7 dan 6.
+Median dari data tersebut adalah....
+A. 5
+B. 6
+C. 7
+D. 8
+
+6. Nilai ulangan siswa: 9, 9, 6, 7, 7, 8, 5, 5, 8, 6, 7, 7, 7, 9, 7, 7, 6, 6, 8 dan 6.
+Modus dari data tersebut adalah....
+A. 6
+B. 7
+C. 8
+D. 9
+"""
 
 
 class ExtractorTests(unittest.TestCase):
@@ -160,6 +214,39 @@ class OcrFallbackTests(unittest.TestCase):
         self.assertFalse(is_readable_text(glyph_block))
         self.assertLessEqual(_text_score(glyph_block), 0)
 
+    def test_scanned_page_with_large_image_needs_ocr(self) -> None:
+        pages = [
+            f"Diunduh dari http://contoh.test Soal UN Matematika Halaman {number}"
+            for number in range(1, 5)
+        ]
+        boilerplate = _boilerplate_signatures(pages)
+        header = pages[0]
+        rich_text = (
+            "Hasil dari 500 + 75 x 12 adalah 1.400. Bu Ayu mempunyai 162 buku tulis "
+            "dan membeli lagi 15 ikat yang setiap ikatnya berisi 18 buku tulis. "
+            "Berapa buku tulis yang diterima setiap anak jika dibagikan kepada 27 anak?"
+        )
+
+        self.assertTrue(_needs_ocr_for_page(header, boilerplate, 0.81))
+        self.assertFalse(_needs_ocr_for_page(rich_text, boilerplate, 0.81))
+        self.assertFalse(_needs_ocr_for_page(header, boilerplate, 0.10))
+
+    def test_repeated_header_and_footer_are_stripped(self) -> None:
+        topics = ["pecahan senilai", "bangun datar", "satuan panjang", "diagram batang"]
+        pages = [
+            f"Diunduh dari http://contoh.test Soal UN Matematika Halaman {number}\n\n"
+            f"Materi {topic} dijelaskan lengkap pada halaman ini.\n\n"
+            f"MAT-SD/MI-P1-2012/2013 {'©' if number % 2 else ''}Hak Cipta pada Pusat Penilaian"
+            for number, topic in enumerate(topics, start=1)
+        ]
+
+        cleaned = _strip_boilerplate(pages)
+
+        for page, topic in zip(cleaned, topics):
+            self.assertNotIn("Diunduh dari", page)
+            self.assertNotIn("Hak Cipta", page)
+            self.assertIn(topic, page)
+
 
 class NumberFactTests(unittest.TestCase):
     def test_parses_and_writes_indonesian_number_names(self) -> None:
@@ -194,6 +281,21 @@ class SummaryTests(unittest.TestCase):
         self.assertTrue(any("3 + 4 = 7" in sentence for sentence in summary.sentences))
         self.assertGreater(summary.statistics["sentence_count"], 0)
 
+    def test_summary_skips_lead_in_sentences(self) -> None:
+        text = (
+            "Bilangan cacah ialah bilangan yang terdiri dari bilangan asli dan bilangan nol.\n"
+            "Sehingga kita dapat membentuk himpunan bilangan cacah, yaitu:\n"
+            "Bilangan cacah genap adalah bilangan cacah yang habis dibagi dua.\n"
+            "Bilangan prima adalah bilangan lebih dari 1 yang hanya dapat dibagi "
+            "oleh dua bilangan berbeda, yakni bilangan itu sendiri dan 1."
+        )
+
+        summary = summarize(text, sentence_count=2)
+
+        joined = " ".join(summary.sentences).lower()
+        self.assertNotIn("yaitu:", joined)
+        self.assertIn("bilangan cacah", joined)
+
     def test_extracts_verified_arithmetic_facts(self) -> None:
         facts = extract_arithmetic_facts(SAMPLE_TEXT)
 
@@ -208,12 +310,87 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(facts, [])
 
 
+class ExamPaperTests(unittest.TestCase):
+    def test_parses_numbered_items_with_options(self) -> None:
+        items = parse_exam_items(SAMPLE_EXAM)
+
+        self.assertEqual(len(items), 6)
+        self.assertEqual(items[0].number, 1)
+        self.assertIn("500 + 75 x 12", items[0].stem)
+        self.assertEqual(
+            [letter for letter, _text in items[0].options], ["A", "B", "C", "D"]
+        )
+        self.assertEqual(items[0].options[1][1], "1.400")
+
+    def test_solves_arithmetic_items(self) -> None:
+        paper = parse_exam_paper(SAMPLE_EXAM)
+        keys = {
+            solved.item.number: solved.answer
+            for solved in paper.solved
+        }
+
+        self.assertEqual(keys[1], "B")
+        self.assertEqual(keys[2], "D")
+
+    def test_solves_data_and_number_theory_items(self) -> None:
+        paper = parse_exam_paper(SAMPLE_EXAM)
+        keys = {
+            solved.item.number: (solved.method, solved.answer)
+            for solved in paper.solved
+        }
+
+        self.assertEqual(keys[3], ("fpb", "C"))
+        self.assertEqual(keys[4], ("mean", "B"))
+        self.assertEqual(keys[5], ("median", "C"))
+        self.assertEqual(keys[6], ("mode", "B"))
+
+    def test_builds_variants_with_verified_answers(self) -> None:
+        paper = parse_exam_paper(SAMPLE_EXAM)
+        rng = random.Random(11)
+
+        for solved in paper.solved:
+            variant = build_variant(solved, rng, "pilihan_ganda")
+            self.assertIsNotNone(variant)
+            assert variant is not None
+            self.assertEqual(len(variant.options), 4)
+            self.assertIn(variant.answer, variant.options)
+            self.assertNotIn("Pilihan lain", " ".join(variant.options))
+
+            if solved.method == "arithmetic":
+                expression = variant.question.removeprefix("Hasil dari ").removesuffix(
+                    " adalah ...."
+                )
+                expression = expression.replace("×", "*").replace(":", "/")
+                value = safe_eval(normalize_numbers(expression))
+                self.assertIsNotNone(value)
+                self.assertEqual(format_number(value), variant.answer)
+
+    def test_builds_essay_variants_without_options(self) -> None:
+        paper = parse_exam_paper(SAMPLE_EXAM)
+        rng = random.Random(5)
+
+        for solved in paper.solved:
+            variant = build_variant(solved, rng, "essay")
+            self.assertIsNotNone(variant)
+            assert variant is not None
+            self.assertEqual(variant.options, [])
+            self.assertTrue(variant.question)
+            self.assertTrue(variant.answer)
+
+    def test_textbook_without_options_is_not_an_exam(self) -> None:
+        paper = parse_exam_paper(SAMPLE_TEXT)
+
+        self.assertFalse(paper.is_exam)
+        self.assertEqual(paper.solved, [])
+
+
 class PipelineTests(unittest.TestCase):
     def test_generates_questions_from_dataset_blueprints(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
             filename="penjumlahan.txt",
             question_count=5,
+            use_history=False,
         )
 
         self.assertEqual(result["detected"]["grade"], "Grade 1")
@@ -234,6 +411,7 @@ class PipelineTests(unittest.TestCase):
             data=SAMPLE_TEXT.encode("utf-8"),
             filename="penjumlahan.txt",
             question_count=17,
+            use_history=False,
         )
 
         self.assertEqual(len(result["questions"]), 17)
@@ -255,6 +433,7 @@ class PipelineTests(unittest.TestCase):
             filename="bilangan.txt",
             question_count=5,
             grade="Grade 3",
+            use_history=False,
         )
 
         self.assertEqual(result["detected"]["material"], "Whole numbers up to 1000")
@@ -285,6 +464,7 @@ class PipelineTests(unittest.TestCase):
             filename="bilangan_cacah.txt",
             question_count=5,
             grade="Grade 4",
+            use_history=False,
         )
 
         self.assertEqual(result["detected"]["material"], "Bilangan Cacah")
@@ -300,6 +480,111 @@ class PipelineTests(unittest.TestCase):
             self.assertIn(question["answer"], question["options"])
             self.assertNotIn("Pilihan lain", " ".join(question["options"]))
 
+    def test_generates_essay_questions_without_options(self) -> None:
+        result = analyze_document(
+            data=SAMPLE_TEXT.encode("utf-8"),
+            filename="penjumlahan.txt",
+            question_count=3,
+            question_type="essay",
+            custom_prompt="Buat 3 soal essay tentang penjumlahan",
+            use_history=False,
+        )
+
+        self.assertEqual(len(result["questions"]), 3)
+        for question in result["questions"]:
+            self.assertEqual(question["type"], "essay")
+            self.assertEqual(question["options"], [])
+            self.assertTrue(question["answer"])
+            self.assertTrue(question["question"])
+
+    def test_generates_mixed_question_types(self) -> None:
+        result = analyze_document(
+            data=SAMPLE_TEXT.encode("utf-8"),
+            filename="penjumlahan.txt",
+            question_count=4,
+            question_type="campuran",
+            use_history=False,
+        )
+
+        types = {question["type"] for question in result["questions"]}
+        self.assertEqual(types, {"essay", "pilihan_ganda"})
+
+    def test_prompt_focus_is_used_for_first_question(self) -> None:
+        result = analyze_document(
+            data=SAMPLE_TEXT.encode("utf-8"),
+            filename="penjumlahan.txt",
+            question_count=2,
+            question_type="essay",
+            custom_prompt="Buat soal essay tentang pengurangan",
+            use_history=False,
+        )
+
+        self.assertIn("pengurangan", result["questions"][0]["question"].lower())
+
+    def test_history_prevents_repeating_questions_between_generations(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            history_path = Path(directory) / "history.json"
+            kwargs = {
+                "data": SAMPLE_TEXT.encode("utf-8"),
+                "filename": "penjumlahan.txt",
+                "question_count": 5,
+                "history_path": history_path,
+                "use_history": True,
+            }
+
+            first = analyze_document(**kwargs)
+            second = analyze_document(**kwargs)
+
+        first_texts = {question["question"] for question in first["questions"]}
+        second_texts = {question["question"] for question in second["questions"]}
+
+        self.assertTrue(first_texts)
+        self.assertTrue(second_texts)
+        self.assertEqual(first_texts & second_texts, set())
+
+    def test_generates_new_questions_from_exam_paper(self) -> None:
+        result = analyze_document(
+            data=SAMPLE_EXAM.encode("utf-8"),
+            filename="soal-un.txt",
+            question_count=5,
+            grade="Grade 6",
+            use_history=False,
+        )
+
+        self.assertEqual(len(result["questions"]), 5)
+        self.assertTrue(
+            any("butir soal ujian" in warning for warning in result["warnings"])
+        )
+
+        document_stems = {item.stem for item in parse_exam_items(SAMPLE_EXAM)}
+        for question in result["questions"]:
+            self.assertEqual(len(question["options"]), 4)
+            self.assertIn(question["answer"], question["options"])
+            self.assertNotIn(question["question"], document_stems)
+            self.assertNotIn("Pilihan lain", " ".join(question["options"]))
+
+    def test_exam_paper_questions_change_between_generations(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            history_path = Path(directory) / "history.json"
+            kwargs = {
+                "data": SAMPLE_EXAM.encode("utf-8"),
+                "filename": "soal-un.txt",
+                "question_count": 5,
+                "grade": "Grade 6",
+                "history_path": history_path,
+                "use_history": True,
+            }
+
+            first = analyze_document(**kwargs)
+            second = analyze_document(**kwargs)
+
+        first_texts = {question["question"] for question in first["questions"]}
+        second_texts = {question["question"] for question in second["questions"]}
+
+        self.assertEqual(len(first_texts), 5)
+        self.assertEqual(len(second_texts), 5)
+        self.assertEqual(first_texts & second_texts, set())
+
     def test_rejects_non_math_document(self) -> None:
         imk_text = (
             "Praktikum Interaksi Manusia dan Komputer (IMK) membahas evaluasi heuristik, "
@@ -310,6 +595,7 @@ class PipelineTests(unittest.TestCase):
                 data=imk_text.encode("utf-8"),
                 filename="P3_IMK.txt",
                 question_count=5,
+                use_history=False,
             )
 
     def test_detects_math_after_long_cover_boilerplate(self) -> None:
@@ -325,6 +611,7 @@ class PipelineTests(unittest.TestCase):
             data=(cover + "\n\n" + body).encode("utf-8"),
             filename="modul_ajar_mtk.txt",
             question_count=5,
+            use_history=False,
         )
 
         self.assertEqual(len(result["questions"]), 5)
@@ -340,6 +627,7 @@ class PipelineTests(unittest.TestCase):
             data=worksheet.encode("utf-8"),
             filename="latihan_waktu.txt",
             question_count=5,
+            use_history=False,
         )
 
         self.assertTrue(result["detected"]["material_matched"])

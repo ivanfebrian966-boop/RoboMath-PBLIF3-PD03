@@ -14,12 +14,14 @@ class PythonAiService
     /**
      * Kirim berkas ke mesin AI Python dan kembalikan hasil terstruktur.
      *
+     * @param  array{custom_prompt?: ?string, question_type?: ?string, difficulty?: ?string, history_key?: ?string, seed?: int|string|null, assume_math?: bool}  $options
      * @return array<string, mixed>
      */
     public function analyzeUpload(
         UploadedFile $file,
         int $questionCount = 5,
-        ?string $grade = null
+        ?string $grade = null,
+        array $options = []
     ): array {
         $path = $file->getRealPath();
 
@@ -36,18 +38,21 @@ class PythonAiService
             $contents,
             $file->getClientOriginalName(),
             $questionCount,
-            $grade
+            $grade,
+            $options
         );
     }
 
     /**
+     * @param  array{custom_prompt?: ?string, question_type?: ?string, difficulty?: ?string, history_key?: ?string, seed?: int|string|null, assume_math?: bool}  $options
      * @return array<string, mixed>
      */
     public function analyzeFile(
         string $path,
         string $filename,
         int $questionCount = 5,
-        ?string $grade = null
+        ?string $grade = null,
+        array $options = []
     ): array {
         if (! is_readable($path)) {
             throw new RuntimeException('Berkas dokumen tidak dapat dibaca.');
@@ -58,17 +63,19 @@ class PythonAiService
             throw new RuntimeException('Berkas dokumen tidak dapat dibaca.');
         }
 
-        return $this->analyzeBytes($contents, $filename, $questionCount, $grade);
+        return $this->analyzeBytes($contents, $filename, $questionCount, $grade, $options);
     }
 
     /**
+     * @param  array{custom_prompt?: ?string, question_type?: ?string, difficulty?: ?string, history_key?: ?string, seed?: int|string|null, assume_math?: bool}  $options
      * @return array<string, mixed>
      */
     public function analyzeBytes(
         string $contents,
         string $filename,
         int $questionCount = 5,
-        ?string $grade = null
+        ?string $grade = null,
+        array $options = []
     ): array {
         $headers = [
             'X-AI-Token' => (string) config('services.ai.python.token'),
@@ -78,6 +85,35 @@ class PythonAiService
 
         if ($grade !== null && $grade !== '') {
             $headers['X-Grade'] = $grade;
+        }
+
+        $customPrompt = trim((string) ($options['custom_prompt'] ?? ''));
+        if ($customPrompt !== '') {
+            $headers['X-Custom-Prompt'] = rawurlencode($customPrompt);
+        }
+
+        $questionType = trim((string) ($options['question_type'] ?? ''));
+        if ($questionType !== '') {
+            $headers['X-Question-Type'] = $questionType;
+        }
+
+        $difficulty = trim((string) ($options['difficulty'] ?? ''));
+        if ($difficulty !== '') {
+            $headers['X-Difficulty'] = $difficulty;
+        }
+
+        $historyKey = trim((string) ($options['history_key'] ?? ''));
+        if ($historyKey !== '') {
+            $headers['X-History-Key'] = rawurlencode($historyKey);
+        }
+
+        $seed = $options['seed'] ?? null;
+        if ($seed !== null && $seed !== '') {
+            $headers['X-Seed'] = (string) $seed;
+        }
+
+        if (! empty($options['assume_math'])) {
+            $headers['X-Assume-Math'] = '1';
         }
 
         $response = Http::connectTimeout(3)

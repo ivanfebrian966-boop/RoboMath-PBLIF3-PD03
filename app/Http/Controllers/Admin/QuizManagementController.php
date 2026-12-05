@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\AI\AIManager;
 use App\Http\Controllers\Controller;
+use App\Models\DocumentSummary;
 use App\Models\Lesson;
 use App\Models\Quiz;
 use App\Models\Topic;
+use App\Services\PythonAiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class QuizManagementController extends Controller
 {
@@ -130,7 +133,7 @@ class QuizManagementController extends Controller
     /**
      * Generate soal matematika secara otomatis menggunakan AI (Essay atau Pilihan Ganda).
      */
-    public function generateAi(Request $request, AIManager $aiManager): JsonResponse
+    public function generateAi(Request $request, AIManager $aiManager, PythonAiService $pythonAiService): JsonResponse
     {
         $validated = $request->validate([
             'topic_id' => ['required', 'exists:topik,id'],
@@ -175,38 +178,48 @@ WAJIB hasilkan HANYA JSON array murni tanpa pembuka/penutup basa-basi, dengan fo
 ]
 PROMPT;
 
-        $questions = [];
-        try {
-            $aiResponse = $aiManager->chat($systemPrompt, $request->user(), 'json');
-            $rawText = trim($aiResponse->text);
-            $cleanJson = preg_replace('/^```(?:json)?\s*/i', '', $rawText);
-            $cleanJson = preg_replace('/\s*```$/', '', $cleanJson);
-            $parsed = json_decode(trim($cleanJson), true);
+        $questions = $this->generateQuestionsWithPython(
+            $topic,
+            $type,
+            $count,
+            $difficulty,
+            $customPrompt,
+            $pythonAiService
+        );
 
-            if (is_array($parsed)) {
-                if (isset($parsed['questions']) && is_array($parsed['questions'])) {
-                    $parsed = $parsed['questions'];
-                }
-                foreach ($parsed as $item) {
-                    if (! empty($item['question']) && ! empty($item['correct_answer'])) {
-                        $qType = ($item['type'] ?? '') === 'pilihan_ganda' ? 'pilihan_ganda' : 'essay';
-                        $questions[] = [
-                            'topic_id' => $topic->id,
-                            'type' => $qType,
-                            'question' => $item['question'],
-                            'options' => $qType === 'pilihan_ganda' && is_array($item['options'] ?? null) ? $item['options'] : null,
-                            'correct_answer' => $item['correct_answer'],
-                            'explanation' => $item['explanation'] ?? '',
-                            'difficulty' => in_array($item['difficulty'] ?? '', ['mudah', 'sedang', 'sulit']) ? $item['difficulty'] : $difficulty,
-                            'points' => (int) ($item['points'] ?? 10),
-                            'is_active' => false,
-                            'review_status' => 'pending',
-                        ];
+        if (empty($questions)) {
+            try {
+                $aiResponse = $aiManager->chat($systemPrompt, $request->user(), 'json');
+                $rawText = trim($aiResponse->text);
+                $cleanJson = preg_replace('/^```(?:json)?\s*/i', '', $rawText);
+                $cleanJson = preg_replace('/\s*```$/', '', $cleanJson);
+                $parsed = json_decode(trim($cleanJson), true);
+
+                if (is_array($parsed)) {
+                    if (isset($parsed['questions']) && is_array($parsed['questions'])) {
+                        $parsed = $parsed['questions'];
+                    }
+                    foreach ($parsed as $item) {
+                        if (! empty($item['question']) && ! empty($item['correct_answer'])) {
+                            $qType = ($item['type'] ?? '') === 'pilihan_ganda' ? 'pilihan_ganda' : 'essay';
+                            $questions[] = [
+                                'topic_id' => $topic->id,
+                                'type' => $qType,
+                                'question' => $item['question'],
+                                'options' => $qType === 'pilihan_ganda' && is_array($item['options'] ?? null) ? $item['options'] : null,
+                                'correct_answer' => $item['correct_answer'],
+                                'explanation' => $item['explanation'] ?? '',
+                                'difficulty' => in_array($item['difficulty'] ?? '', ['mudah', 'sedang', 'sulit']) ? $item['difficulty'] : $difficulty,
+                                'points' => (int) ($item['points'] ?? 10),
+                                'is_active' => false,
+                                'review_status' => 'pending',
+                            ];
+                        }
                     }
                 }
+            } catch (\Throwable $e) {
+                Log::warning('AI Quiz Generation error: '.$e->getMessage());
             }
-        } catch (\Throwable $e) {
-            Log::warning('AI Quiz Generation error: '.$e->getMessage());
         }
 
         // Fallback jika provider AI offline atau format JSON tidak sesuai
@@ -275,6 +288,223 @@ PROMPT;
             'count' => $created,
             'message' => "{$created} butir soal berhasil disimpan ke bank soal topik \"{$topic->title}\"! 🎉",
         ]);
+    }
+
+    /**
+     * Generate soal dengan mesin AI Python lokal bila provider aktif.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function generateQuestionsWithPython(
+        Topic $topic,
+        string $type,
+        int $count,
+        string $difficulty,
+        string $customPrompt,
+        PythonAiService $pythonAiService
+    ): array {
+        if (config('services.ai.provider') !== 'python') {
+            return [];
+        }
+
+        $material = $this->buildTopicMaterial($topic);
+        $summary = $topic->documentSummary;
+        $documentPath = $this->resolveDocumentPath($summary);
+
+        $options = [
+            'custom_prompt' => $customPrompt,
+            'question_type' => $type,
+            'difficulty' => $difficulty,
+            'history_key' => 'topic-'.$topic->id,
+        ];
+        $grade = 'Grade '.($topic->kelas_level ?? 1);
+
+        try {
+            // Teks hasil unggah kadang hanya berisi header/footer (PDF hasil
+            // scan). Dalam kondisi itu mesin Python membaca ulang berkas asli
+            // agar halaman dapat dikenali dengan OCR lokal.
+            if ($documentPath !== null && ! $this->hasUsableExtractedText((string) ($summary?->extracted_text ?? ''))) {
+                $result = $pythonAiService->analyzeFile(
+                    $documentPath,
+                    (string) ($summary?->original_filename ?: basename($documentPath)),
+                    $count,
+                    $grade,
+                    $options
+                );
+            } elseif (mb_strlen(trim($material)) >= 80) {
+                $result = $pythonAiService->analyzeBytes(
+                    $material,
+                    'topik-'.$topic->id.'.txt',
+                    $count,
+                    $grade,
+                    $options
+                );
+            } else {
+                return [];
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Python quiz generation failed: '.$exception->getMessage());
+
+            return [];
+        }
+
+        return $this->mapPythonQuestions($result, $topic, $type, $difficulty);
+    }
+
+    /**
+     * Lokasi berkas asli dokumen bila masih tersimpan.
+     */
+    protected function resolveDocumentPath(?DocumentSummary $summary): ?string
+    {
+        if (! $summary || empty($summary->file_path)) {
+            return null;
+        }
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($summary->file_path)) {
+            return null;
+        }
+
+        $path = $disk->path($summary->file_path);
+
+        return is_readable($path) ? $path : null;
+    }
+
+    /**
+     * Periksa apakah teks hasil unggah cukup kaya untuk dijadikan materi.
+     */
+    protected function hasUsableExtractedText(string $text): bool
+    {
+        $text = trim($text);
+        if (mb_strlen($text) < 200) {
+            return false;
+        }
+
+        $lines = array_values(array_filter(
+            array_map('trim', preg_split('/\R/u', $text) ?: [])
+        ));
+        if (count($lines) >= 5) {
+            $uniqueLines = [];
+            foreach ($lines as $line) {
+                $normalized = mb_strtolower(preg_replace('/\d+/', '#', $line) ?? $line);
+                $uniqueLines[$normalized] = true;
+            }
+
+            if (count($uniqueLines) / count($lines) < 0.35) {
+                return false;
+            }
+        }
+
+        $words = array_values(array_filter(
+            preg_split('/\s+/u', mb_strtolower($text)) ?: [],
+            static fn (string $word): bool => mb_strlen($word) >= 3
+        ));
+        if ($words === []) {
+            return false;
+        }
+
+        $uniqueWords = array_unique($words);
+
+        return count($uniqueWords) >= 40
+            && count($uniqueWords) / count($words) >= 0.25;
+    }
+
+    /**
+     * Kumpulkan materi sumber untuk mesin Python.
+     */
+    protected function buildTopicMaterial(Topic $topic): string
+    {
+        $summary = $topic->documentSummary;
+        $parts = [];
+
+        if ($summary) {
+            $extracted = trim((string) $summary->extracted_text);
+            $summaryText = trim((string) $summary->summary);
+
+            if ($extracted !== '') {
+                $parts[] = $extracted;
+            } elseif ($summaryText !== '') {
+                // Ringkasan dari halaman admin memuat bagian soal dan kunci.
+                // Untuk bahan generate baru, ambil bagian materi saja.
+                $materialOnly = preg_split('/\n###\s*(?:📝|📌)/u', $summaryText, 2)[0] ?? $summaryText;
+                $parts[] = trim($materialOnly);
+            }
+        }
+
+        if (trim((string) $topic->title) !== '') {
+            $parts[] = 'Topik: '.$topic->title;
+        }
+        if (trim((string) $topic->description) !== '') {
+            $parts[] = $topic->description;
+        }
+
+        return implode("\n\n", $parts);
+    }
+
+    /**
+     * Ubah keluaran mesin Python menjadi baris bank soal Laravel.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function mapPythonQuestions(
+        array $result,
+        Topic $topic,
+        string $requestedType,
+        string $difficulty
+    ): array {
+        $questions = [];
+        $items = is_array($result['questions'] ?? null) ? $result['questions'] : [];
+        $letters = ['A', 'B', 'C', 'D'];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $question = trim((string) ($item['question'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? ''));
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+
+            $options = is_array($item['options'] ?? null) ? array_values($item['options']) : [];
+            $isEssay = ($item['type'] ?? '') === 'essay' || $options === [];
+            if ($requestedType === 'essay') {
+                $isEssay = true;
+            }
+
+            $mappedOptions = null;
+            $correctAnswer = $answer;
+
+            if (! $isEssay && count($options) >= 2) {
+                $mappedOptions = [];
+                foreach (array_slice($options, 0, 4) as $index => $option) {
+                    $mappedOptions[$letters[$index]] = trim((string) $option);
+                }
+
+                $answerIndex = array_search($answer, array_map('strval', $options), true);
+                $correctAnswer = $answerIndex === false
+                    ? 'A'
+                    : $letters[(int) $answerIndex];
+            } else {
+                $isEssay = true;
+            }
+
+            $questions[] = [
+                'topic_id' => $topic->id,
+                'type' => $isEssay ? 'essay' : 'pilihan_ganda',
+                'question' => $question,
+                'options' => $isEssay ? null : $mappedOptions,
+                'correct_answer' => $correctAnswer,
+                'explanation' => trim((string) ($item['explanation'] ?? '')),
+                'difficulty' => in_array($difficulty, ['mudah', 'sedang', 'sulit'], true) ? $difficulty : 'sedang',
+                'points' => 10,
+                'is_active' => false,
+                'review_status' => 'pending',
+            ];
+        }
+
+        return $questions;
     }
 
     /**

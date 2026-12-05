@@ -820,6 +820,9 @@
                         for (const line of lines) {
                             const trimmed = line.trim();
                             if (/^###\s*(?:📝|🌟)?\s*Soal/i.test(trimmed)) continue;
+                            // Baris metadata soal (mis. "> **📝 Tipe:** Essay") bukan bagian pertanyaan.
+                            if (/^>\s*\*{0,2}\s*(?:📝\s*)?Tipe\s*\*{0,2}\s*:/i.test(trimmed)) continue;
+                            if (/^>\s*⚠️/.test(trimmed)) continue;
                             if (trimmed.startsWith('>') || /^(?:[-*]\s*)?[A-D][\.\)]\s+/i.test(trimmed) || /^(?:🔑|💡|\*\*🔑|\*\*💡)/i.test(trimmed)) break;
                             if (trimmed) bodyLines.push(trimmed);
                         }

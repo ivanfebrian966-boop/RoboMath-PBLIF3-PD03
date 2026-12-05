@@ -64,6 +64,18 @@ class AiRequestHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "X-Question-Count harus berupa angka."})
             return
 
+        custom_prompt = unquote(self.headers.get("X-Custom-Prompt", "")).strip()
+        question_type = (self.headers.get("X-Question-Type") or "pilihan_ganda").strip()
+        difficulty = (self.headers.get("X-Difficulty") or "").strip() or None
+        history_key = unquote(self.headers.get("X-History-Key", "")).strip() or None
+        seed = (self.headers.get("X-Seed") or "").strip() or None
+        assume_math = (self.headers.get("X-Assume-Math") or "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+
         data = self.rfile.read(size)
         try:
             result = analyze_document(
@@ -71,6 +83,12 @@ class AiRequestHandler(BaseHTTPRequestHandler):
                 filename=filename,
                 question_count=count,
                 grade=self.headers.get("X-Grade") or None,
+                custom_prompt=custom_prompt or None,
+                question_type=question_type,
+                difficulty=difficulty,
+                seed=seed,
+                history_key=history_key,
+                assume_math=assume_math,
             )
         except NonMathDocumentError as error:
             self._send_json(422, {"rejected": True, "error": str(error)})

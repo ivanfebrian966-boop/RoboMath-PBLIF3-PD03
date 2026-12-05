@@ -617,6 +617,13 @@ EOT;
         ?string $grade
     ): array {
         $questionCount = $this->detectRequestedQuestionCount($customPrompt);
+        $questionType = $this->detectRequestedQuestionType($customPrompt);
+        $difficulty = $this->detectRequestedDifficulty($customPrompt);
+        $options = [
+            'custom_prompt' => $customPrompt,
+            'question_type' => $questionType,
+            'difficulty' => $difficulty,
+        ];
 
         try {
             $extension = strtolower(pathinfo((string) $originalFilename, PATHINFO_EXTENSION));
@@ -626,14 +633,16 @@ EOT;
                     $filePath,
                     (string) $originalFilename,
                     $questionCount,
-                    $grade
+                    $grade,
+                    $options
                 );
             } else {
                 $result = $this->pythonAiService->analyzeBytes(
                     $text,
                     mb_substr($title, 0, 80).'.txt',
                     $questionCount,
-                    $grade
+                    $grade,
+                    $options
                 );
             }
 
@@ -699,22 +708,31 @@ EOT;
             }
 
             $number = (int) ($question['number'] ?? 0);
+            $options = is_array($question['options'] ?? null) ? $question['options'] : [];
+            $isEssay = ($question['type'] ?? '') === 'essay' || $options === [];
+
             $markdown .= "### 📝 Soal {$number}\n";
+            if ($isEssay) {
+                $markdown .= "> **📝 Tipe:** Essay\n\n";
+            }
             $markdown .= trim((string) ($question['question'] ?? ''))."\n\n";
 
-            $options = is_array($question['options'] ?? null) ? $question['options'] : [];
             foreach (['A', 'B', 'C', 'D'] as $index => $letter) {
-                if (isset($options[$index])) {
+                if (! $isEssay && isset($options[$index])) {
                     $markdown .= "- {$letter}. ".trim((string) $options[$index])."\n";
                 }
             }
 
-            $answer = (string) ($question['answer'] ?? '');
-            $answerIndex = array_search($answer, $options, true);
-            $answerLetter = $answerIndex === false
-                ? 'A'
-                : ['A', 'B', 'C', 'D'][(int) $answerIndex];
-            $markdown .= "\n> **🔑 Kunci Jawaban:** {$answerLetter}. {$answer}\n";
+            $answer = trim((string) ($question['answer'] ?? ''));
+            if ($isEssay) {
+                $markdown .= "\n> **🔑 Kunci Jawaban:** {$answer}\n";
+            } else {
+                $answerIndex = array_search($answer, $options, true);
+                $answerLetter = $answerIndex === false
+                    ? 'A'
+                    : ['A', 'B', 'C', 'D'][(int) $answerIndex];
+                $markdown .= "\n> **🔑 Kunci Jawaban:** {$answerLetter}. {$answer}\n";
+            }
             $markdown .= '> **💡 Pembahasan & Langkah:** '
                 .trim((string) ($question['explanation'] ?? ''))."\n\n";
         }
@@ -770,6 +788,46 @@ EOT;
         }
 
         return 5;
+    }
+
+    /**
+     * Tentukan jenis soal dari permintaan guru.
+     */
+    protected function detectRequestedQuestionType(?string $customPrompt): string
+    {
+        $prompt = mb_strtolower(trim((string) $customPrompt));
+
+        if ($prompt === '') {
+            return 'pilihan_ganda';
+        }
+
+        $wantsEssay = (bool) preg_match('/(essay|esai|uraian|isian|terbuka|jawaban\s*singkat)/i', $prompt);
+        $wantsChoice = (bool) preg_match('/(pilihan\s*ganda|pg|opsi\s*[a-d]|multiple\s*choice)/i', $prompt);
+        $wantsMixed = (bool) preg_match('/(campuran|kombinasi|beragam|mixed)/i', $prompt);
+
+        if ($wantsMixed || ($wantsEssay && $wantsChoice)) {
+            return 'campuran';
+        }
+
+        return $wantsEssay ? 'essay' : 'pilihan_ganda';
+    }
+
+    /**
+     * Tentukan tingkat kesulitan dari permintaan guru.
+     */
+    protected function detectRequestedDifficulty(?string $customPrompt): string
+    {
+        $prompt = mb_strtolower(trim((string) $customPrompt));
+
+        if (preg_match('/\b(mudah|dasar|sederhana)\b/i', $prompt)) {
+            return 'mudah';
+        }
+
+        if (preg_match('/\b(sulit|tantangan|hots|tinggi)\b/i', $prompt)) {
+            return 'sulit';
+        }
+
+        return 'sedang';
     }
 
     /**

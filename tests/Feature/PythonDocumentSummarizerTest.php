@@ -193,6 +193,36 @@ class PythonDocumentSummarizerTest extends TestCase
         $this->assertSame('gagal', $summary->status);
     }
 
+    public function test_essay_request_is_forwarded_and_rendered_as_essay(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonEssayPayload(3), 200),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'Materi Penjumlahan',
+            'custom_prompt' => 'Buat 3 soal essay tentang penjumlahan',
+        ]);
+
+        $response->assertOk()->assertJsonPath('quiz_count', 3);
+        $this->assertStringContainsString('Tipe:** Essay', (string) $response->json('summary_markdown'));
+
+        $this->assertDatabaseHas('soal', [
+            'type' => 'essay',
+            'options' => null,
+        ]);
+
+        Http::assertSent(function (Request $request): bool {
+            return $request->hasHeader('X-Question-Type', 'essay')
+                && $request->hasHeader('X-Question-Count', '3')
+                && $request->hasHeader('X-Custom-Prompt', rawurlencode('Buat 3 soal essay tentang penjumlahan'));
+        });
+    }
+
     private function materialText(): string
     {
         return 'Kelas 1 mempelajari penjumlahan bilangan sampai 10. '
@@ -219,6 +249,7 @@ class PythonDocumentSummarizerTest extends TestCase
                     'cognitive_level' => 'Mengingat',
                     'evidence' => 'Pg. 7',
                 ],
+                'type' => 'pilihan_ganda',
                 'question' => "Berapakah hasil penjumlahan pada soal {$number}?",
                 'options' => [
                     "Jawaban {$number}",
@@ -228,6 +259,56 @@ class PythonDocumentSummarizerTest extends TestCase
                 ],
                 'answer' => "Jawaban {$number}",
                 'explanation' => 'Dihitung dari 3 + 4 = 7.',
+                'source' => 'Contohnya, 3 + 4 = 7.',
+                'needs_review' => false,
+            ];
+        }
+
+        return [
+            'engine' => 'algokids-extractive-v1',
+            'document' => ['filename' => 'penjumlahan.txt', 'extension' => 'txt', 'page_count' => 1],
+            'detected' => [
+                'grade' => 'Grade 1',
+                'material' => 'Addition up to 10',
+                'material_matched' => true,
+            ],
+            'summary' => [
+                'sentences' => [
+                    'Penjumlahan menggabungkan bilangan.',
+                    'Contohnya, 3 + 4 = 7.',
+                ],
+                'key_concepts' => ['penjumlahan', 'bilangan', 'apel'],
+                'statistics' => ['sentence_count' => 4],
+            ],
+            'questions' => $questions,
+            'warnings' => [],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pythonEssayPayload(int $count = 3): array
+    {
+        $questions = [];
+
+        for ($number = 1; $number <= $count; $number++) {
+            $questions[] = [
+                'number' => $number,
+                'grade' => 'Grade 1',
+                'material' => 'Addition up to 10',
+                'blueprint' => [
+                    'question_form' => 'Reproduksi',
+                    'question_context' => 'Kontekstual',
+                    'answer_form' => 'Terbuka',
+                    'cognitive_level' => 'Memahami',
+                    'evidence' => 'Pg. 7',
+                ],
+                'type' => 'essay',
+                'question' => "Jelaskan cara menyelesaikan soal penjumlahan nomor {$number}.",
+                'options' => [],
+                'answer' => 'Jawaban model dari materi penjumlahan.',
+                'explanation' => 'Dijelaskan menggunakan contoh 3 + 4 = 7.',
                 'source' => 'Contohnya, 3 + 4 = 7.',
                 'needs_review' => false,
             ];

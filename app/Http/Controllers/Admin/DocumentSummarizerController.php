@@ -231,8 +231,9 @@ class DocumentSummarizerController extends Controller
 
             $wordCountSummary = $aiResult['word_count'];
             $hasMultipleChoiceOptions = (bool) preg_match('/(?:^|\n)\s*[-*]?\s*[A-D][\.\)]\s+/i', $aiResult['summary']);
-            $preserveEssay = ! $hasMultipleChoiceOptions
-                || (bool) preg_match('/(essay|esai|uraian|isian|terbuka|jawaban\s*singkat)/i', (string) $customPrompt);
+            $wantsEssay = (bool) preg_match('/(essay|esai|uraian|isian|terbuka|jawaban\s*singkat)/i', (string) $customPrompt);
+            $wantsMixed = (bool) preg_match('/(campuran|kombinasi|beragam|mixed)/i', (string) $customPrompt);
+            $preserveEssay = ! $hasMultipleChoiceOptions || $wantsEssay || $wantsMixed;
             $defaultPoints = max(1, min(100, (int) $request->input('points', 10)));
             $generatedQuizzes = $this->parseQuizzesFromMarkdown(
                 $aiResult['summary'],
@@ -652,7 +653,7 @@ class DocumentSummarizerController extends Controller
                     $rawKey = 'Sesuai dengan pembahasan dan materi konsep pembelajaran.';
                 }
 
-                if ($preserveEssay) {
+                if ($preserveEssay || preg_match('/\*\*📝\s*Tipe\*\*\s*:\s*Essay/i', $block)) {
                     // Simpan sebagai soal essay asli
                     $type = 'essay';
                     $options = null;
