@@ -3,61 +3,50 @@
 @section('title', 'Dashboard Guru - RoboMath')
 
 @section('content')
-<div class="space-y-4 sm:space-y-5 font-poppins">
+<div class="space-y-4 font-poppins sm:space-y-5">
     
     <!-- Teacher Header -->
-    <div class="rounded-[28px] bg-[#087A5A] px-6 py-6 sm:px-8 sm:py-7 text-white shadow-[0_12px_28px_rgba(8,122,90,0.2)]">
-        <div class="max-w-2xl space-y-2">
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Dashboard Guru</h1>
-            <p class="max-w-xl text-xs sm:text-sm font-medium leading-relaxed text-emerald-50">
+    <div class="flex flex-col gap-5 rounded-[24px] bg-[#3478F6] px-5 py-5 text-white shadow-[0_10px_24px_rgba(52,120,246,0.22)] sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <div class="max-w-2xl space-y-1.5">
+            <h1 class="text-2xl font-black tracking-tight sm:text-3xl">Dashboard Guru</h1>
+            <p class="max-w-xl text-[11px] font-semibold leading-relaxed text-blue-50 sm:text-xs">
                 Ringkasan kelas, daftar siswa aktif, dan pantauan aktivitas latihan matematika secara real-time.
             </p>
         </div>
+        <a href="{{ route('guru.leaderboard') }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-[10px] font-black text-slate-900 shadow-sm transition hover:bg-blue-50">
+            Progres & leaderboard
+            <span aria-hidden="true">&rarr;</span>
+        </a>
     </div>
 
     <!-- Overview Statistics -->
-    <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
-        <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#F1EDE5] overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] lg:col-span-3">
-            <div class="space-y-1 px-5 py-4 sm:px-6">
-                <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Total siswa terpantau</span>
-                <div class="text-3xl font-extrabold leading-none text-[#EF4444]">{{ $totalStudents }} <span class="text-sm font-bold text-slate-500">siswa</span></div>
-                <p class="text-[10px] font-medium text-slate-500">Di seluruh kelas binaan</p>
-            </div>
-            <div class="space-y-1 px-5 py-4 sm:px-6">
-                <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Rata-rata skor</span>
-                <div class="text-3xl font-extrabold leading-none text-amber-700">{{ number_format(round($avgScore)) }} <span class="text-sm font-bold text-slate-500">poin</span></div>
-                <p class="text-[10px] font-medium text-slate-500">Hasil latihan keseluruhan</p>
-            </div>
-            <div class="space-y-1 px-5 py-4 sm:px-6">
-                <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Akurasi keseluruhan</span>
-                <div class="text-3xl font-extrabold leading-none text-blue-700">{{ $overallAccuracy }}%</div>
-                <p class="text-[10px] font-medium text-slate-500">Tingkat kebenaran jawaban</p>
-            </div>
+    <div class="grid grid-cols-1 divide-y divide-[#F1EDE5] overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div class="space-y-1 px-5 py-4 sm:px-6">
+            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Total siswa terpantau</span>
+            <div class="text-3xl font-extrabold leading-none text-blue-700">{{ $totalStudents }} <span class="text-sm font-bold text-slate-500">siswa</span></div>
+            <p class="text-[10px] font-medium text-slate-500">Di seluruh kelas binaan</p>
         </div>
-
-        <a href="{{ route('guru.leaderboard') }}" class="flex items-center justify-between gap-3 rounded-[24px] border border-emerald-200 bg-[#CFFAE9] px-5 py-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:bg-[#B8F4DB] lg:col-span-2">
-            <span class="space-y-1">
-                <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-emerald-800">Progress & leaderboard</span>
-                <span class="block text-sm font-extrabold text-emerald-950">Data progres siswa</span>
-                <span class="block text-[10px] font-semibold text-emerald-900">Buka halaman <span aria-hidden="true">&rarr;</span></span>
-            </span>
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/70 text-emerald-700" aria-hidden="true">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" />
-                </svg>
-            </span>
-        </a>
+        <div class="space-y-1 px-5 py-4 sm:px-6">
+            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Rata-rata skor</span>
+            <div class="text-3xl font-extrabold leading-none text-amber-700">{{ number_format(round($avgScore)) }} <span class="text-sm font-bold text-slate-500">poin</span></div>
+            <p class="text-[10px] font-medium text-slate-500">Hasil latihan keseluruhan</p>
+        </div>
+        <div class="space-y-1 px-5 py-4 sm:px-6">
+            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Akurasi keseluruhan</span>
+            <div class="text-3xl font-extrabold leading-none text-blue-700">{{ $overallAccuracy }}%</div>
+            <p class="text-[10px] font-medium text-slate-500">Tingkat kebenaran jawaban</p>
+        </div>
     </div>
 
     <!-- Student Lesson Completion Charts -->
     <section class="space-y-3" aria-labelledby="completion-charts-heading">
         <div class="space-y-0.5">
-            <h2 id="completion-charts-heading" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Visualisasi ketuntasan materi</h2>
+            <h2 id="completion-charts-heading" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Ketuntasan materi</h2>
             <p class="text-[10px] sm:text-[11px] font-medium text-slate-500">Persentase materi yang telah diselesaikan siswa dari total materi di kelasnya.</p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
-            <div class="lg:col-span-3 rounded-[22px] border border-slate-100 bg-white p-4 sm:p-5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] space-y-3">
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-5">
+            <div class="space-y-3 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5 lg:col-span-3">
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <h3 class="font-extrabold text-slate-900">Ketuntasan per siswa</h3>
@@ -99,7 +88,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-2 flex flex-col items-center justify-center gap-3 rounded-[22px] border border-slate-100 bg-white p-4 sm:p-5 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+            <div class="flex flex-col items-center justify-center gap-3 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5 lg:col-span-2">
                 <div class="w-full space-y-1">
                     <h3 class="text-xs font-extrabold text-slate-900">Ketuntasan seluruh kelas</h3>
                 </div>
@@ -139,7 +128,7 @@
     </section>
 
     <!-- Classroom, Activity, and Study Session Summaries -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <section class="rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] space-y-3">
             <div class="flex items-center gap-3">
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700" aria-hidden="true">

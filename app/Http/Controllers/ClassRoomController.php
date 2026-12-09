@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ClassRoom;
+use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Topic;
 use Illuminate\Http\JsonResponse;
@@ -97,10 +98,21 @@ class ClassRoomController extends Controller
         if ($classRoom->teacher_id !== Auth::id()) {
             abort(403);
         }
-        $classRoom->load(['students' => fn ($q) => $q->orderBy('name'), 'teacher', 'topics']);
+        $classRoom->load([
+            'students' => fn ($query) => $query->orderBy('name'),
+            'teacher',
+            'topics' => fn ($query) => $query->withCount(['quizzes' => fn ($quizzes) => $quizzes
+                ->where('is_active', true)
+                ->where('review_status', 'approved')
+                ->where('type', 'pilihan_ganda')]),
+        ]);
         $topics = $classRoom->topics;
+        $pendingCount = Quiz::query()
+            ->whereIn('topic_id', $topics->modelKeys())
+            ->where('review_status', 'pending')
+            ->count();
 
-        return view('teacher.classes.show', compact('classRoom', 'topics'));
+        return view('teacher.classes.show', compact('classRoom', 'topics', 'pendingCount'));
     }
 
     public function destroy(ClassRoom $classRoom)

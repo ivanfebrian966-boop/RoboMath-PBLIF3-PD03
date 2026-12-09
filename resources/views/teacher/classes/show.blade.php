@@ -3,58 +3,51 @@
 @section('title', $classRoom->name . ' - Guru RoboMath')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="mx-auto max-w-6xl space-y-6">
 
-    {{-- Back link --}}
-    <a href="{{ route('guru.classes.index') }}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 transition font-medium">
-        &larr; Kembali ke Kelola Kelas
-    </a>
-
-    {{-- Header: Class name + code --}}
-    <div class="flex items-start justify-between flex-wrap gap-4">
+    {{-- Header --}}
+    <div class="flex flex-col gap-5 rounded-[2rem] bg-[#007A4D] px-6 py-6 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div>
-            <span class="inline-block px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full mb-2">
-                Kelas {{ $classRoom->kelas_level }} SD
-            </span>
-            <h1 class="text-3xl font-black text-slate-900">{{ $classRoom->name }}</h1>
-        </div>
-        <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-3 shadow-sm">
-            <div>
-                <p class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Kode Gabung Siswa</p>
-                <p class="font-mono text-2xl font-black text-amber-700 tracking-[0.25em] leading-tight">{{ $classRoom->code }}</p>
+            <a href="{{ route('guru.classes.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-emerald-100 transition hover:text-white">
+                <span aria-hidden="true">&larr;</span> Kembali ke Kelola Kelas
+            </a>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+                <h1 class="text-3xl font-black tracking-tight md:text-4xl">{{ $classRoom->name }}</h1>
+                <span class="rounded-full bg-white px-4 py-1.5 text-xs font-black text-[#007A4D]">Kelas {{ $classRoom->kelas_level }} SD</span>
             </div>
-            <button
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] bg-white px-5 py-3 text-slate-900 shadow-sm sm:flex-nowrap">
+            <div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Kode gabung siswa</p>
+                <p class="font-mono text-2xl font-black leading-tight tracking-[0.25em] text-emerald-700">{{ $classRoom->code }}</p>
+            </div>
+            <button type="button"
                 onclick="navigator.clipboard.writeText('{{ $classRoom->code }}').then(() => { this.textContent = 'Tersalin!'; setTimeout(() => this.textContent = 'Salin kode', 1500); })"
-                class="px-4 py-2 bg-[#056B48] hover:bg-[#044d34] text-white text-sm font-bold rounded-xl transition">
+                class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-black text-white transition hover:bg-slate-700">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
                 Salin kode
             </button>
         </div>
     </div>
 
-    {{-- KPI Cards --}}
-    @php
-        $pendingCount = \App\Models\Quiz::whereHas('topic', fn($q) => $q->whereIn('id', $classRoom->topics->pluck('id')))
-            ->where('review_status', 'pending')
-            ->count();
-    @endphp
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {{-- Siswa Terdaftar --}}
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-[11px] font-bold text-slate-400 tracking-widest uppercase mb-1">Siswa Terdaftar</p>
-            <p class="text-4xl font-black text-slate-800">{{ $classRoom->students->count() }}</p>
+    {{-- Ringkasan --}}
+    <div class="grid grid-cols-1 divide-y divide-[#F1E9DD] rounded-[1.7rem] border border-[#E8E1D5] bg-white px-5 shadow-sm md:grid-cols-3 md:divide-x md:divide-y-0 md:px-2">
+        <div class="px-4 py-4 md:px-6">
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-500">Siswa terdaftar</p>
+            <p class="mt-1 text-4xl font-black text-blue-700">{{ $classRoom->students->count() }}</p>
         </div>
-        {{-- Topik Diajarkan --}}
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-[11px] font-bold text-slate-400 tracking-widest uppercase mb-1">Topik Diajarkan</p>
-            <p class="text-4xl font-black text-slate-800">{{ $classRoom->topics->count() }}</p>
+        <div class="px-4 py-4 md:px-6">
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-500">Topik diajarkan</p>
+            <p class="mt-1 text-4xl font-black text-emerald-700">{{ $topics->count() }}</p>
         </div>
-        {{-- Soal AI Menunggu Review --}}
-        <div class="bg-[#FFF8EC] border border-amber-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-[11px] font-bold text-amber-600 tracking-widest uppercase mb-1">Soal AI Menunggu Review</p>
-            <div class="flex items-baseline gap-3">
-                <p class="text-4xl font-black text-slate-800">{{ $pendingCount }}</p>
-                <a href="{{ route('admin.ai-recommendations.index') }}"
-                   class="text-sm font-bold text-amber-600 hover:text-amber-800 transition">
+        <div class="px-4 py-4 md:px-6">
+            <p class="text-[11px] font-black uppercase tracking-widest text-amber-800">Soal AI menunggu review</p>
+            <div class="mt-1 flex items-baseline gap-3">
+                <p class="text-4xl font-black text-amber-700">{{ $pendingCount }}</p>
+                <a href="{{ route('admin.ai-recommendations.index') }}" class="text-sm font-black text-amber-800 underline underline-offset-2 transition hover:text-amber-950">
                     Periksa sekarang
                 </a>
             </div>
@@ -62,83 +55,87 @@
     </div>
 
     {{-- Two-column: Topics + Students --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
         {{-- Left: Topik Pembelajaran --}}
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-base font-bold text-slate-800">Topik pembelajaran</h2>
+        <div class="overflow-hidden rounded-[2rem] border border-[#E8E1D5] bg-white shadow-sm">
+            <div class="flex items-center justify-between gap-3 bg-[#E9FBF3] px-5 py-4">
+                <h2 class="text-lg font-black text-slate-900">Topik pembelajaran</h2>
                 <a href="{{ route('guru.classes.create') }}"
-                   class="px-3 py-1.5 bg-[#E1F8EC] hover:bg-emerald-100 text-[#056B48] text-xs font-bold rounded-lg transition">
-                    Tambah topik
+                   class="inline-flex items-center gap-2 rounded-full bg-[#00845F] px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800">
+                    <span class="text-base leading-none">+</span> Tambah topik
                 </a>
             </div>
 
-            @if($topics->isEmpty())
-                <p class="text-sm text-slate-400">Belum ada topik yang ditugaskan.</p>
-            @else
-                <div class="space-y-3">
+            <div class="space-y-3 p-4">
+                @if($topics->isEmpty())
+                    <p class="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm font-semibold text-slate-400">Belum ada topik yang ditugaskan.</p>
+                @else
                     @foreach($topics as $i => $topic)
-                    <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <span class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 text-xs font-black flex items-center justify-center flex-shrink-0">
+                    <div class="flex items-center gap-3 rounded-[1.4rem] border border-[#F0E7D8] bg-[#FCFAF7] p-3.5">
+                        <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-sm font-black text-rose-700">
                             {{ $i + 1 }}
                         </span>
-                        <div>
-                            <p class="text-sm font-bold text-slate-800">{{ $topic->title }}</p>
-                            <p class="text-xs text-slate-400">Kelas {{ $topic->kelas_level }} · {{ $topic->quizzes()->where('is_active', true)->where('review_status', 'approved')->count() }} soal disetujui</p>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-black leading-snug text-slate-900">{{ $topic->title }}</p>
+                            <p class="mt-1 text-xs font-semibold text-slate-500">Kelas {{ $topic->kelas_level }} · {{ $topic->quizzes_count }} soal disetujui</p>
                         </div>
                         <a href="{{ route('guru.bank-soal.index', ['topic_id' => $topic->id]) }}"
-                           class="ml-auto text-xs font-bold text-violet-600 hover:text-violet-800">
+                           class="inline-flex flex-shrink-0 items-center justify-center rounded-full border-2 border-[#EEE5D6] bg-white px-4 py-2 text-xs font-black text-violet-700 transition hover:border-violet-200 hover:bg-violet-50">
                             Lihat soal
                         </a>
                     </div>
                     @endforeach
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         {{-- Right: Siswa Terdaftar --}}
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 class="text-base font-bold text-slate-800 mb-4">Siswa terdaftar ({{ $classRoom->students->count() }})</h2>
+        <div class="overflow-hidden rounded-[2rem] border border-[#E8E1D5] bg-white shadow-sm">
+            <div class="flex items-center justify-between bg-[#EFF6FF] px-5 py-4">
+                <h2 class="text-lg font-black text-slate-900">Siswa terdaftar</h2>
+                <span class="rounded-full bg-white px-3 py-1.5 text-xs font-black text-blue-700">{{ $classRoom->students->count() }} siswa</span>
+            </div>
 
-            @if($classRoom->students->isEmpty())
-                <div class="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-3">
-                    <p class="text-base font-black text-slate-700">Belum ada siswa yang bergabung</p>
-                    <p class="text-sm text-slate-500">
-                        Bagikan kode <span class="font-black text-amber-700">{{ $classRoom->code }}</span> kepada siswa agar mereka bisa masuk ke kelas ini.
-                    </p>
-                    <button
-                        onclick="navigator.clipboard.writeText('{{ $classRoom->code }}').then(() => { this.textContent = 'Tersalin!'; setTimeout(() => this.textContent = 'Salin kode kelas', 1500); })"
-                        class="px-5 py-2.5 bg-[#056B48] hover:bg-[#044d34] text-white text-sm font-bold rounded-xl transition">
-                        Salin kode kelas
-                    </button>
-                </div>
-            @else
-                <div class="divide-y divide-slate-100">
+            <div class="space-y-3 p-4">
+                @if($classRoom->students->isEmpty())
+                    <div class="space-y-3 rounded-[1.4rem] border-2 border-dashed border-slate-200 p-8 text-center">
+                        <p class="text-base font-black text-slate-700">Belum ada siswa yang bergabung</p>
+                        <p class="text-sm text-slate-500">Bagikan kode kelas <span class="font-black text-amber-700">{{ $classRoom->code }}</span> agar siswa bisa masuk.</p>
+                        <button type="button"
+                            onclick="navigator.clipboard.writeText('{{ $classRoom->code }}').then(() => { this.textContent = 'Tersalin!'; setTimeout(() => this.textContent = 'Salin kode kelas', 1500); })"
+                            class="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-black text-white transition hover:bg-slate-700">
+                            Salin kode kelas
+                        </button>
+                    </div>
+                @else
                     @foreach($classRoom->students as $index => $student)
-                    <div class="py-3 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center">
-                                {{ $index + 1 }}
+                    <div class="flex flex-col gap-3 rounded-[1.4rem] border border-[#F0E7D8] bg-[#FCFAF7] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-xl font-black text-slate-950">
+                                {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($student->name, 0, 1)) }}
                             </span>
-                            <div>
-                                <p class="text-sm font-bold text-slate-800">{{ $student->name }}</p>
-                                <p class="text-xs text-slate-400">{{ $student->email }}</p>
+                            <div class="min-w-0">
+                                <p class="truncate text-base font-black text-slate-900">{{ $student->name }}</p>
+                                <p class="truncate text-sm font-semibold text-slate-500">{{ $student->email }}</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg">
-                                ⭐ {{ number_format($student->total_score) }} Poin
+                        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                            <span class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-black text-amber-800">
+                                <svg class="h-4 w-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/>
+                                </svg>
+                                {{ number_format($student->total_score) }}
                             </span>
                             <a href="{{ route('guru.students.show', $student) }}"
-                               class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg transition">
-                                Lihat Rapor &rarr;
+                               class="rounded-full bg-slate-900 px-4 py-2.5 text-xs font-black text-white transition hover:bg-slate-700">
+                                Lihat rapor
                             </a>
                         </div>
                     </div>
                     @endforeach
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
     </div>

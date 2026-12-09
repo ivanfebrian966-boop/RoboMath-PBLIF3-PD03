@@ -103,6 +103,47 @@ class BusinessWorkflowTest extends TestCase
             ->assertSee($classRoom->code);
     }
 
+    public function test_teacher_can_view_class_details_with_approved_topic_count_and_students(): void
+    {
+        $teacher = User::factory()->create(['role' => 'guru']);
+        $student = User::factory()->create([
+            'role' => 'siswa',
+            'name' => 'Budi Pratama',
+            'email' => 'budi@example.test',
+            'total_score' => 230,
+        ]);
+        $topic = $this->createTopic('detail-topic', 1, 'approved', true);
+        $classRoom = ClassRoom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika lagi',
+            'code' => 'I4WLOE',
+            'kelas_level' => 1,
+        ]);
+        $classRoom->topics()->attach($topic->id);
+        $classRoom->students()->attach($student->id);
+        Soal::create([
+            'topic_id' => $topic->id,
+            'type' => 'pilihan_ganda',
+            'question' => 'Berapa hasil 2 + 3?',
+            'options' => ['4', '5', '6'],
+            'correct_answer' => '5',
+            'difficulty' => 'mudah',
+            'points' => 10,
+            'is_active' => true,
+            'review_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($teacher)->get(route('guru.classes.show', $classRoom));
+
+        $response->assertOk()
+            ->assertSee('Matematika lagi')
+            ->assertSee('I4WLOE')
+            ->assertSee('1 soal disetujui')
+            ->assertSee('Budi Pratama')
+            ->assertSee('budi@example.test')
+            ->assertSee('Lihat rapor');
+    }
+
     public function test_student_can_join_matching_grade_class_and_cannot_join_another_grade(): void
     {
         $teacher = User::factory()->create(['role' => 'guru']);

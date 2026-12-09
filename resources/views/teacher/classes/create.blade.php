@@ -32,7 +32,8 @@
         updateKelasLevel(level) {
             this.kelasLevel = level;
             this.selectedTopics = this.selectedTopics.filter((id) => {
-                const card = document.querySelector('[data-topic-id=\"' + id + '\"]');
+                const card = [...document.querySelectorAll('[data-topic-card]')]
+                    .find((topicCard) => Number(topicCard.dataset.topicId) === id);
                 return card && card.dataset.kelasLevel === String(level);
             });
         },
