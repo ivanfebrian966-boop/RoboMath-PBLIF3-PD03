@@ -82,6 +82,8 @@ Route::middleware(['auth', RoleMiddleware::class.':guru,admin'])->prefix('guru')
     Route::get('/students/{student}', [TeacherDashboardController::class, 'studentDetail'])->name('students.show');
     Route::get('/laporan/download', [TeacherDashboardController::class, 'downloadReport'])->name('laporan.download');
     Route::get('/laporan/download/pdf', [TeacherDashboardController::class, 'downloadReportPdf'])->name('laporan.pdf');
+    Route::get('/bank-soal', [TeacherDashboardController::class, 'approvedQuestions'])->name('bank-soal.index');
+    Route::get('/bank-soal/{quiz}', [TeacherDashboardController::class, 'approvedQuestion'])->name('bank-soal.show');
 
     // Leaderboard
     Route::get('/leaderboard', [LeaderboardController::class, 'teacherLeaderboard'])->name('leaderboard');

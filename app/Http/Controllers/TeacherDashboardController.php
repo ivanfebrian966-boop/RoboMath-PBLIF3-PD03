@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Progress;
+use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\SesiBelajar;
 use App\Models\Topic;
@@ -19,6 +20,83 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TeacherDashboardController extends Controller
 {
+    public function approvedQuestions(Request $request): View
+    {
+        $topicFilter = $request->integer('topic_id') ?: null;
+        $difficultyFilter = in_array($request->query('difficulty'), ['mudah', 'sedang', 'sulit'], true)
+            ? $request->query('difficulty')
+            : null;
+        $search = trim((string) $request->query('search', ''));
+
+        $topics = Topic::query()
+            ->where('is_active', true)
+            ->where('review_status', 'approved')
+            ->whereHas('quizzes', fn ($query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved')
+                ->where('type', 'pilihan_ganda'))
+            ->withCount(['quizzes' => fn ($query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved')
+                ->where('type', 'pilihan_ganda')])
+            ->orderBy('kelas_level')
+            ->orderBy('order')
+            ->get();
+
+        $approvedQuizzesQuery = Quiz::query()
+            ->with(['topic', 'lesson'])
+            ->where('is_active', true)
+            ->where('review_status', 'approved')
+            ->where('type', 'pilihan_ganda')
+            ->whereHas('topic', fn ($query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved'));
+
+        $filteredQuizzesQuery = (clone $approvedQuizzesQuery)
+            ->when($topicFilter, fn ($query) => $query->where('topic_id', $topicFilter))
+            ->when($difficultyFilter !== null, fn ($query) => $query->where('difficulty', $difficultyFilter))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $query->where('question', 'like', "%{$search}%")
+                    ->orWhere('correct_answer', 'like', "%{$search}%");
+            }));
+
+        $quizzes = (clone $filteredQuizzesQuery)
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        $stats = [
+            'total' => (clone $filteredQuizzesQuery)->count(),
+            'mudah' => (clone $filteredQuizzesQuery)->where('difficulty', 'mudah')->count(),
+            'sulit' => (clone $filteredQuizzesQuery)->where('difficulty', 'sulit')->count(),
+        ];
+
+        return view('teacher.questions.index', compact(
+            'topics',
+            'quizzes',
+            'topicFilter',
+            'difficultyFilter',
+            'search',
+            'stats'
+        ));
+    }
+
+    public function approvedQuestion(Quiz $quiz): View
+    {
+        if (! $quiz->is_active
+            || $quiz->review_status !== 'approved'
+            || $quiz->type !== 'pilihan_ganda'
+            || ! $quiz->topic
+            || ! $quiz->topic->is_active
+            || $quiz->topic->review_status !== 'approved') {
+            abort(404);
+        }
+
+        $quiz->load(['topic', 'lesson']);
+
+        return view('teacher.questions.show', compact('quiz'));
+    }
+
     public function dashboard(): View
     {
         $user = Auth::user();

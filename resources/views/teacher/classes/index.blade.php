@@ -123,115 +123,78 @@
     </div>
     @else
 
-    {{-- Cards Grid (4 Kolom Sesuai Gambar) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        @foreach($classRooms as $class)
-        @php
-            $theme = $cardThemes[$loop->index % count($cardThemes)];
-        @endphp
-
-        <div x-show="filterClass('{{ $class->kelas_level }}', '{{ addslashes($class->name) }}', '{{ $class->code }}')"
-             x-transition
-             class="bg-white rounded-[2rem] border border-slate-200/90 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col justify-between hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.08)] transition duration-200">
-
-            {{-- Header Berwarna (Tanpa Icon Rumah, Sesuai Gambar Terbaru) --}}
-            <div class="{{ $theme['header_bg'] }} p-6 pb-6 rounded-t-[2rem]">
-                <h2 class="font-black text-slate-900 text-lg md:text-xl leading-tight line-clamp-2">
-                    {{ $class->name }}
-                </h2>
-                <div class="flex items-center gap-3 mt-3">
-                    <span class="inline-block {{ $theme['badge_bg'] }} {{ $theme['badge_text'] }} text-xs font-black px-3.5 py-1 rounded-full shadow-sm">
-                        Kelas {{ $class->kelas_level }}
-                    </span>
-                    <span class="text-xs text-slate-600 font-semibold">
-                        {{ $class->created_at->translatedFormat('d M Y') }}
-                    </span>
-                </div>
-            </div>
-
-            {{-- Card Body --}}
-            <div class="p-5 pt-5 space-y-5 flex-1 flex flex-col justify-between">
-                {{-- Box Kode Kelas (Border Dashed Kuning Cream Halus) --}}
-                <div class="bg-white border border-dashed border-[#E5D7A7] rounded-2xl p-4 flex items-center justify-between">
-                    <div>
-                        <span class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">KODE KELAS</span>
-                        <span class="font-mono text-base md:text-lg font-black tracking-widest text-slate-900">
-                            {{ $class->code }}
-                        </span>
-                    </div>
-                    {{-- Tombol Copy Icon Saja Persegi Bulat (Sesuai Gambar) --}}
-                    <button type="button"
-                        title="Salin Kode"
-                        onclick="navigator.clipboard.writeText('{{ $class->code }}'); this.classList.add('bg-emerald-50', 'border-emerald-400'); setTimeout(() => this.classList.remove('bg-emerald-50', 'border-emerald-400'), 1500)"
-                        class="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 hover:border-slate-300 rounded-full text-slate-600 shadow-sm transition active:scale-90">
-                        <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                    </button>
-                </div>
-
-                {{-- Status Siswa --}}
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#3B82F6] flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="font-black text-slate-900 text-sm">
-                            {{ $class->students_count }} siswa
-                        </div>
-                        <p class="text-xs text-slate-400 font-semibold leading-relaxed">
-                            @if($class->students_count > 0)
-                                Siswa sudah bergabung.
-                            @else
-                                Bagikan kode agar siswa bisa bergabung.
-                            @endif
-                        </p>
-                    </div>
-                </div>
-
-                {{-- Action Buttons: Tombol Hitam "Lihat detail" & Tombol Hapus Outline --}}
-                <div class="pt-2 flex items-center gap-2.5">
-                    <a href="{{ route('guru.classes.show', $class) }}"
-                        class="flex-1 inline-flex items-center justify-center py-3 px-4 bg-[#101828] hover:bg-slate-800 text-white rounded-full text-xs md:text-sm font-black transition shadow-sm">
-                        Lihat detail
-                    </a>
-
-                    <form action="{{ route('guru.classes.destroy', $class) }}" method="POST" onsubmit="return confirm('Hapus kelas {{ $class->name }}? Siswa tidak akan lagi terdaftar di kelas ini.')">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit"
-                            title="Hapus Kelas"
-                            class="w-11 h-11 flex items-center justify-center rounded-full border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition flex-shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                            </svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
-
+    {{-- Tabel Daftar Kelas --}}
+    <div class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left">
+                <thead class="border-b border-slate-100 bg-slate-50/80">
+                    <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                        <th class="px-6 py-4">Nama kelas</th>
+                        <th class="px-5 py-4">Tingkat</th>
+                        <th class="px-5 py-4">Kode kelas</th>
+                        <th class="px-5 py-4">Siswa</th>
+                        <th class="px-5 py-4">Dibuat</th>
+                        <th class="px-6 py-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach($classRooms as $class)
+                    <tr x-show="filterClass('{{ $class->kelas_level }}', '{{ addslashes($class->name) }}', '{{ $class->code }}')"
+                        x-transition
+                        class="hover:bg-slate-50/70 transition">
+                        <td class="px-6 py-4">
+                            <p class="font-black text-slate-900">{{ $class->name }}</p>
+                        </td>
+                        <td class="px-5 py-4">
+                            <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">
+                                Kelas {{ $class->kelas_level }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-4">
+                            <div class="inline-flex items-center gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/40 px-3 py-2">
+                                <span class="font-mono text-sm font-black tracking-widest text-slate-900">{{ $class->code }}</span>
+                                <button type="button"
+                                    title="Salin kode"
+                                    onclick="navigator.clipboard.writeText('{{ $class->code }}')"
+                                    class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:text-emerald-700">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-5 py-4">
+                            <span class="font-black text-slate-800">{{ $class->students_count }}</span>
+                            <span class="text-xs font-semibold text-slate-400"> siswa</span>
+                        </td>
+                        <td class="px-5 py-4 text-sm font-semibold text-slate-500">
+                            {{ $class->created_at->translatedFormat('d M Y') }}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="{{ route('guru.classes.show', $class) }}"
+                                    class="inline-flex items-center justify-center rounded-xl bg-[#101828] px-4 py-2 text-xs font-black text-white transition hover:bg-slate-800">
+                                    Lihat detail
+                                </a>
+                                <form action="{{ route('guru.classes.destroy', $class) }}" method="POST" onsubmit="return confirm('Hapus kelas {{ $class->name }}? Siswa tidak akan lagi terdaftar di kelas ini.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                        title="Hapus kelas"
+                                        class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-        @endforeach
-
-        {{-- Card Tambah Kelas Baru (Dashed border tinggi penuh sesuai gambar) --}}
-        <a href="{{ route('guru.classes.create') }}"
-           class="group bg-white rounded-[2rem] border-2 border-dashed border-[#D2D6DC] hover:border-[#10B981] hover:bg-[#F0FDF4]/30 p-6 flex flex-col items-center justify-center text-center transition min-h-[360px]">
-            <div class="w-16 h-16 rounded-full bg-[#D1FBE5] text-[#007A4D] flex items-center justify-center mb-5 transition transform group-hover:scale-110">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path d="M12 5v14m-7-7h14"></path>
-                </svg>
-            </div>
-            <h3 class="font-black text-slate-900 text-base md:text-lg">Buat kelas baru</h3>
-            <p class="text-xs text-slate-400 font-semibold mt-1.5 max-w-[190px] leading-relaxed">
-                Kode kelas dibuat otomatis, siap dibagikan ke siswa.
-            </p>
-        </a>
     </div>
     @endif
 

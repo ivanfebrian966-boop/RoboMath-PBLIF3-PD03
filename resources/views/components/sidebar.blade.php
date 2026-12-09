@@ -96,6 +96,20 @@
                             <span>Kelola Kelas</span>
                         </a>
 
+                        {{-- Bank Soal Disetujui (Tema Ungu) --}}
+                        @php $isActive = request()->routeIs('guru.bank-soal*'); @endphp
+                        <a href="{{ route('guru.bank-soal.index') }}"
+                           @if($isActive) aria-current="page" @endif
+                           class="flex items-center gap-3.5 rounded-2xl px-3 py-2.5 text-sm transition-all duration-200 {{ $isActive ? 'bg-[#7C3AED] text-white font-black shadow-[0_8px_20px_rgba(124,58,237,0.35)]' : 'text-slate-800 font-bold hover:bg-violet-50/70 hover:text-violet-950' }} active:scale-95 group">
+                            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl {{ $isActive ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-600 group-hover:scale-105' }} transition-transform">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l5 5v11a2 2 0 01-2 2z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v5h5"/>
+                                </svg>
+                            </span>
+                            <span>Bank Soal Disetujui</span>
+                        </a>
+
                         {{-- Progress Siswa (Tema Kuning Emas/Amber) --}}
                         @php $isActive = request()->routeIs('guru.leaderboard*') || request()->routeIs('guru.students.show'); @endphp
                         <a href="{{ route('guru.leaderboard') }}"
@@ -451,6 +465,21 @@
                             </svg>
                         </span>
                         <span>Kelola Kelas</span>
+                    </a>
+
+                    {{-- Bank Soal Disetujui --}}
+                    @php $isActive = request()->routeIs('guru.bank-soal*'); @endphp
+                    <a href="{{ route('guru.bank-soal.index') }}"
+                       @click="mobileSidebarOpen = false"
+                       @if($isActive) aria-current="page" @endif
+                       class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-sm transition-all duration-200 {{ $isActive ? 'bg-[#7C3AED] text-white font-black shadow-[0_8px_20px_rgba(124,58,237,0.35)]' : 'text-slate-800 font-bold hover:bg-violet-50 hover:text-violet-950' }} active:scale-95 group">
+                        <span class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 {{ $isActive ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-600 group-hover:scale-105' }} transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l5 5v11a2 2 0 01-2 2z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v5h5"/>
+                            </svg>
+                        </span>
+                        <span>Bank Soal Disetujui</span>
                     </a>
 
                     {{-- Progress Siswa --}}

@@ -32,6 +32,10 @@ class ClassRoomController extends Controller
     {
         $topics = Topic::where('is_active', true)
             ->where('review_status', 'approved')
+            ->withCount(['quizzes' => fn ($query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved')
+                ->where('type', 'pilihan_ganda')])
             ->orderBy('kelas_level')
             ->orderBy('order')
             ->get();

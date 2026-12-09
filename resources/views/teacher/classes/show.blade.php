@@ -85,8 +85,12 @@
                         </span>
                         <div>
                             <p class="text-sm font-bold text-slate-800">{{ $topic->title }}</p>
-                            <p class="text-xs text-slate-400">Kelas {{ $topic->kelas_level }} · {{ $topic->quizzes()->count() }} soal AI</p>
+                            <p class="text-xs text-slate-400">Kelas {{ $topic->kelas_level }} · {{ $topic->quizzes()->where('is_active', true)->where('review_status', 'approved')->count() }} soal disetujui</p>
                         </div>
+                        <a href="{{ route('guru.bank-soal.index', ['topic_id' => $topic->id]) }}"
+                           class="ml-auto text-xs font-bold text-violet-600 hover:text-violet-800">
+                            Lihat soal
+                        </a>
                     </div>
                     @endforeach
                 </div>
