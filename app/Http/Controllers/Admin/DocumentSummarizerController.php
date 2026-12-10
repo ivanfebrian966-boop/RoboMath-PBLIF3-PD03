@@ -76,7 +76,9 @@ class DocumentSummarizerController extends Controller
             'max:20480', // 20MB
         ];
 
-        if (config('services.ai.provider') === 'python') {
+        if (config('services.ai.provider') === 'python'
+            || config('services.ai.quiz_generator') === 'python'
+        ) {
             $documentRules[] = 'mimes:pdf,docx,txt';
         }
 
@@ -164,7 +166,10 @@ class DocumentSummarizerController extends Controller
 
             $wordCountOriginal = str_word_count(strip_tags($extractedText));
             $hasVisionFallback = ! empty($rawBase64) && ! empty($mimeType);
-            $canDelegateFileToPython = config('services.ai.provider') === 'python' && ! empty($filePath);
+            $canDelegateFileToPython = (
+                config('services.ai.quiz_generator') === 'python'
+                || config('services.ai.provider') === 'python'
+            ) && ! empty($filePath);
 
             // Only fail if text is insufficient AND neither vision fallback nor Python file extraction is available
             if ((empty($extractedText) || $wordCountOriginal < 5) && ! $hasVisionFallback && ! $canDelegateFileToPython) {
@@ -230,16 +235,11 @@ class DocumentSummarizerController extends Controller
             }
 
             $wordCountSummary = $aiResult['word_count'];
-            $hasMultipleChoiceOptions = (bool) preg_match('/(?:^|\n)\s*[-*]?\s*[A-D][\.\)]\s+/i', $aiResult['summary']);
-            $wantsEssay = (bool) preg_match('/(essay|esai|uraian|isian|terbuka|jawaban\s*singkat)/i', (string) $customPrompt);
-            $wantsMixed = (bool) preg_match('/(campuran|kombinasi|beragam|mixed)/i', (string) $customPrompt);
-            $preserveEssay = ! $hasMultipleChoiceOptions || $wantsEssay || $wantsMixed;
             $defaultPoints = max(1, min(100, (int) $request->input('points', 10)));
             $generatedQuizzes = $this->parseQuizzesFromMarkdown(
                 $aiResult['summary'],
                 'sedang',
-                $defaultPoints,
-                $preserveEssay
+                $defaultPoints
             );
 
             if ($generatedQuizzes === []) {
@@ -331,12 +331,12 @@ class DocumentSummarizerController extends Controller
 
             $summaryModel->update([
                 'status' => 'gagal',
-                'error_message' => 'AI tidak menghasilkan soal dengan format yang dapat diproses.',
+                'error_message' => $exception->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'AI belum menghasilkan soal dengan format yang dapat diproses. Silakan coba lagi dengan dokumen atau instruksi yang lebih jelas.',
+                'message' => $exception->getMessage(),
             ], 422);
         } catch (\Exception $exception) {
             Log::error('RoboMath document workflow failed.', [
@@ -481,13 +481,10 @@ class DocumentSummarizerController extends Controller
         $markdown = $request->input('markdown');
         $difficulty = $request->input('difficulty', 'sedang');
         $defaultPoints = (int) $request->input('points', 10);
+        $preserveEssay = $request->boolean('as_essay')
+            || $request->input('type') === 'essay';
 
-        $hasAnyMcqOptions = (bool) preg_match('/(?:^|\n)\s*[-*]?\s*[A-D][\.\)]\s+/i', $markdown);
-        $asEssay = $request->has('as_essay')
-            ? $request->boolean('as_essay')
-            : (! $hasAnyMcqOptions || $request->input('type') === 'essay');
-
-        $quizzes = $this->parseQuizzesFromMarkdown($markdown, $difficulty, $defaultPoints, $asEssay);
+        $quizzes = $this->parseQuizzesFromMarkdown($markdown, $difficulty, $defaultPoints, $preserveEssay);
 
         if (empty($quizzes)) {
             return response()->json([
@@ -515,9 +512,9 @@ class DocumentSummarizerController extends Controller
                     'topic_id' => $topic->id,
                     'lesson_id' => null,
                     'document_summary_id' => $summaryId,
-                    'type' => $question['type'] ?? (empty($question['options']) ? 'essay' : 'pilihan_ganda'),
+                    'type' => $question['type'],
                     'question' => $question['question'],
-                    'options' => $question['options'] ?? null,
+                    'options' => $question['options'],
                     'correct_answer' => $question['correct_answer'],
                     'explanation' => $question['explanation'],
                     'difficulty' => $question['difficulty'],
@@ -573,13 +570,16 @@ class DocumentSummarizerController extends Controller
     }
 
     /**
-     * Parse structured quiz question blocks from AI markdown output.
-     * Supports both multiple choice and essay/uraian questions with automatic option synthesis if requested.
+     * Parse structured quiz question blocks and optionally preserve legacy essay submissions.
      *
      * @return array<int, array{type: string, question: string, options: ?array<string,string>, correct_answer: string, explanation: string, difficulty: string, points: int}>
      */
-    protected function parseQuizzesFromMarkdown(string $markdown, string $difficulty, int $defaultPoints, bool $preserveEssay = false): array
-    {
+    protected function parseQuizzesFromMarkdown(
+        string $markdown,
+        string $difficulty,
+        int $defaultPoints,
+        bool $preserveEssay = false
+    ): array {
         $quizzes = [];
 
         // Match each ### Soal N block
@@ -633,11 +633,9 @@ class DocumentSummarizerController extends Controller
                 $explanation = trim(preg_replace('/[*_>]/', '', $em[1]));
             }
 
-            // Extract answer key or synthesize options if missing
-            $type = 'pilihan_ganda';
+            // Extract answer key or synthesize four options when the source has none.
             $correctAnswer = '';
-            if (count($options) >= 2) {
-                $type = 'pilihan_ganda';
+            if (count($options) === 4) {
                 if (preg_match('/(?:🔑\s*Kunci\s*Jawaban|Kunci\s*Jawaban)\s*:\s*\*?\*?\s*([A-D](?:\s*[-–]\s*\S+)?)/i', $block, $km)) {
                     $correctAnswer = strtoupper(trim(preg_replace('/[*_>\s]/', '', substr($km[1], 0, 1))));
                 }
@@ -649,21 +647,21 @@ class DocumentSummarizerController extends Controller
                 if (preg_match('/(?:🔑\s*Kunci\s*Jawaban|Kunci\s*Jawaban)\s*:\s*\*?\*?\s*([^\n\r>]+)/i', $block, $km)) {
                     $rawKey = trim(preg_replace('/[*_>]/', '', $km[1]));
                 }
+                if (preg_match('/^([A-D])(?:\s*[-.)]\s*|\s*$)/i', $rawKey, $answerLetterMatch)
+                    && isset($options[strtoupper($answerLetterMatch[1])])
+                ) {
+                    $rawKey = $options[strtoupper($answerLetterMatch[1])];
+                }
                 if (empty($rawKey)) {
                     $rawKey = 'Sesuai dengan pembahasan dan materi konsep pembelajaran.';
                 }
 
-                if ($preserveEssay || preg_match('/\*\*📝\s*Tipe\*\*\s*:\s*Essay/i', $block)) {
-                    // Simpan sebagai soal essay asli
+                if ($preserveEssay) {
                     $type = 'essay';
                     $options = null;
                     $correctAnswer = $rawKey;
-                    if (empty($explanation)) {
-                        $explanation = $rawKey;
-                    }
+                    $explanation = $explanation !== '' ? $explanation : $rawKey;
                 } else {
-                    // Sintesis opsi pilihan ganda
-                    $type = 'pilihan_ganda';
                     $synthesized = $this->synthesizeOptionsFromRawKey($rawKey);
                     $options = $synthesized['options'];
                     $correctAnswer = $synthesized['correct_answer'];
@@ -674,7 +672,7 @@ class DocumentSummarizerController extends Controller
             }
 
             $quizzes[] = [
-                'type' => $type,
+                'type' => $preserveEssay && $options === null ? 'essay' : 'pilihan_ganda',
                 'question' => $questionText,
                 'options' => $options,
                 'correct_answer' => $correctAnswer,

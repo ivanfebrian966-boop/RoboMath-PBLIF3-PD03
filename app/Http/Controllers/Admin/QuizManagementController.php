@@ -227,6 +227,8 @@ PROMPT;
             $questions = $this->generateFallbackQuestions($topic, $type, $count, $difficulty);
         }
 
+        $questions = array_slice($questions, 0, $count);
+
         // Jika opsi auto_save dicentang, langsung simpan ke database
         $savedCount = 0;
         if ($request->boolean('auto_save', false)) {
@@ -291,7 +293,7 @@ PROMPT;
     }
 
     /**
-     * Generate soal dengan mesin AI Python lokal bila provider aktif.
+     * Generate soal dengan mesin AI Python lokal bila dipilih untuk generator soal.
      *
      * @return list<array<string, mixed>>
      */
@@ -303,7 +305,7 @@ PROMPT;
         string $customPrompt,
         PythonAiService $pythonAiService
     ): array {
-        if (config('services.ai.provider') !== 'python') {
+        if (config('services.ai.quiz_generator') !== 'python') {
             return [];
         }
 
@@ -468,7 +470,7 @@ PROMPT;
             }
 
             $options = is_array($item['options'] ?? null) ? array_values($item['options']) : [];
-            $isEssay = ($item['type'] ?? '') === 'essay' || $options === [];
+            $isEssay = ($item['type'] ?? '') === 'essay';
             if ($requestedType === 'essay') {
                 $isEssay = true;
             }
@@ -476,18 +478,31 @@ PROMPT;
             $mappedOptions = null;
             $correctAnswer = $answer;
 
-            if (! $isEssay && count($options) >= 2) {
-                $mappedOptions = [];
-                foreach (array_slice($options, 0, 4) as $index => $option) {
-                    $mappedOptions[$letters[$index]] = trim((string) $option);
+            if (! $isEssay) {
+                $choiceOptions = array_map(
+                    static fn ($option): string => trim((string) $option),
+                    array_slice($options, 0, 4)
+                );
+                $answerIndex = array_search($answer, $choiceOptions, true);
+
+                if (
+                    count($options) !== 4
+                    || count(array_filter($choiceOptions, static fn (string $option): bool => $option !== '')) !== 4
+                    || $answerIndex === false
+                ) {
+                    Log::warning('Python quiz generator returned an invalid multiple-choice question.', [
+                        'topic_id' => $topic->id,
+                    ]);
+
+                    continue;
                 }
 
-                $answerIndex = array_search($answer, array_map('strval', $options), true);
-                $correctAnswer = $answerIndex === false
-                    ? 'A'
-                    : $letters[(int) $answerIndex];
-            } else {
-                $isEssay = true;
+                $mappedOptions = [];
+                foreach ($choiceOptions as $index => $option) {
+                    $mappedOptions[$letters[$index]] = $option;
+                }
+
+                $correctAnswer = $letters[$answerIndex];
             }
 
             $questions[] = [

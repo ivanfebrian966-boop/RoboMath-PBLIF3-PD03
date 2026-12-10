@@ -286,11 +286,6 @@ class QuestionGenerator:
 
     @staticmethod
     def _normalize_question_type(value: str | None) -> str:
-        lowered = (value or "").strip().lower()
-        if lowered in {"essay", "esai", "uraian", "isian", "terbuka", "open_ended"}:
-            return "essay"
-        if lowered in {"campuran", "mixed", "mix", "kombinasi"}:
-            return "campuran"
         return "pilihan_ganda"
 
     def _extract_prompt_focus(self) -> list[str]:
@@ -305,18 +300,10 @@ class QuestionGenerator:
         return list(dict.fromkeys(focus))
 
     def _type_for_slot(self, index: int) -> str:
-        if self.question_type == "essay":
-            return "essay"
-        if self.question_type == "campuran":
-            return "essay" if index % 2 == 1 else "pilihan_ganda"
         return "pilihan_ganda"
 
     def _slot_type_for_attempt(self, attempt: int) -> str:
         """Jenis soal untuk kandidat variasi butir ujian."""
-        if self.question_type == "essay":
-            return "essay"
-        if self.question_type == "campuran":
-            return "essay" if attempt % 2 == 1 else "pilihan_ganda"
         return "pilihan_ganda"
 
     def _order_blueprints(self, blueprints: list[Blueprint]) -> list[Blueprint]:

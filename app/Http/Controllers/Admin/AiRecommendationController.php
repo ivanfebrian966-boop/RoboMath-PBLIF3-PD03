@@ -6,109 +6,41 @@ use App\Http\Controllers\Controller;
 use App\Models\AiRecommendation;
 use App\Models\Quiz;
 use App\Models\Topic;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AiRecommendationController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        $activeTab = $request->query('tab', 'quiz');
-        $statusFilter = $request->query('status', 'pending');
-        $topicFilter = $request->query('topic_id');
-
-        $topics = Topic::query()
-            ->orderBy('kelas_level')
-            ->orderBy('order')
-            ->get();
-        $pendingTopics = Topic::with('documentSummary')
+        $topicSearch = $request->query('q');
+        if (! is_string($topicSearch)) {
+            $topicSearch = '';
+        }
+        $pendingTopicsQuery = Topic::with('documentSummary')
             ->where('review_status', 'pending')
-            ->latest()
-            ->take(10)
-            ->get();
-
-        // Query Soal AI dari Modul / Kelola Materi
-        $quizzesQuery = Quiz::with(['topic', 'documentSummary', 'reviewer'])
-            ->when($topicFilter, fn ($q) => $q->where('topic_id', $topicFilter))
-            ->when($statusFilter !== 'all', fn ($q) => $q->where('review_status', $statusFilter))
-            ->latest();
-
-        $quizzes = $quizzesQuery->paginate(15)->withQueryString();
-
-        $quizzesData = $quizzes->map(function ($q, $index) {
-            $topic = $q->topic;
-            $doc = $q->documentSummary;
-
-            $opts = [];
-            if (is_array($q->options)) {
-                $keys = ['A', 'B', 'C', 'D', 'E'];
-                $i = 0;
-                foreach ($q->options as $k => $val) {
-                    $key = (is_string($k) && strlen($k) === 1 && ctype_alpha($k)) ? strtoupper($k) : ($keys[$i] ?? chr(65 + $i));
-                    $text = is_array($val) ? ($val['text'] ?? $val['label'] ?? json_encode($val)) : (string) $val;
-                    $opts[] = [
-                        'key' => $key,
-                        'text' => $text,
-                    ];
-                    $i++;
-                }
-            }
-
-            $score = 90 + (($q->id * 7) % 9); // Consistent score between 90-98
-
-            return [
-                'id' => $q->id,
-                'index' => $index + 1,
-                'question' => $q->question,
-                'type' => $q->type,
-                'type_label' => $q->type === 'essay' ? 'Uraian' : 'Pilihan ganda',
-                'topic_id' => $q->topic_id,
-                'topic_title' => $topic?->title ?? 'Materi Umum',
-                'topic_category' => $topic?->category ?? 'dekomposisi',
-                'topic_category_label' => $topic?->category_label ?? 'Dekomposisi',
-                'kelas_level' => $topic?->kelas_level ?? 1,
-                'material_title' => $doc?->original_filename ? pathinfo($doc->original_filename, PATHINFO_FILENAME) : ($topic?->title ?? 'Materi Logika'),
-                'options' => $opts,
-                'correct_answer' => strtoupper(trim($q->correct_answer ?? 'A')),
-                'explanation' => $q->explanation ?: 'Pembahasan materi belum tersedia.',
-                'review_status' => $q->review_status,
-                'status_label' => match ($q->review_status) {
-                    'approved' => 'Disetujui',
-                    'rejected' => 'Ditolak',
-                    default => 'Menunggu review',
-                },
-                'ai_score' => $score,
-                'recommendation_title' => $score >= 85 ? 'Rekomendasi AI: layak disetujui' : 'Rekomendasi AI: perlu ditinjau',
-                'recommendation_desc' => 'Bahasa sesuai usia, satu jawaban benar, dan sesuai materi.',
-                'approve_url' => route('admin.ai-recommendations.quizzes.approve', $q->id),
-                'reject_url' => route('admin.ai-recommendations.quizzes.reject', $q->id),
-                'edit_url' => route('admin.quizzes.edit', $q->id),
-            ];
-        })->values();
-
-        // Query Rekomendasi Diagnostik Siswa
-        $recommendations = AiRecommendation::with(['student', 'topic', 'quiz', 'reviewer'])
-            ->when($topicFilter, fn ($q) => $q->where('topic_id', $topicFilter))
-            ->when($statusFilter !== 'all', fn ($q) => $q->where('status', $statusFilter))
-            ->latest()
-            ->paginate(15, ['*'], 'rec_page')
+            ->when($topicSearch, fn ($query, $search) => $query
+                ->where('title', 'like', "%{$search}%"));
+        $pendingTopics = $pendingTopicsQuery
+            ->orderBy('kelas_level')
+            ->orderBy('title')
+            ->paginate(6)
             ->withQueryString();
+        $pendingTopicsCount = Topic::where('review_status', 'pending')->count();
 
-        // Pending, Approved, Rejected counts for Quiz
-        $pendingQuizzesCount = Quiz::where('review_status', 'pending')->count();
-        $approvedQuizzesCount = Quiz::where('review_status', 'approved')->count();
-        $rejectedQuizzesCount = Quiz::where('review_status', 'rejected')->count();
-        $pendingRecommendationsCount = AiRecommendation::where('status', 'pending')->count();
-        $totalPendingCount = $pendingQuizzesCount + $pendingRecommendationsCount;
+        $reviewableQuizzes = Quiz::query()->whereHas('topic', fn ($query) => $query
+            ->where('review_status', 'approved')
+            ->where('is_active', true));
+        $pendingQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'pending')->count();
+        $approvedQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'approved')->count();
 
-        // Pending count per topic (untuk banner aksi massal)
         $pendingQuizzesByTopic = Quiz::where('review_status', 'pending')
             ->selectRaw('topic_id, count(*) as count')
             ->groupBy('topic_id')
             ->pluck('count', 'topic_id');
 
-        // Stats per topic (pending/approved/rejected) untuk kolom kiri
         $quizStatsByTopic = Quiz::selectRaw('topic_id, review_status, count(*) as count')
             ->groupBy('topic_id', 'review_status')
             ->get()
@@ -120,21 +52,57 @@ class AiRecommendationController extends Controller
             ]);
 
         return view('admin.ai-recommendations.index', compact(
-            'quizzes',
-            'quizzesData',
-            'recommendations',
-            'topics',
             'pendingTopics',
-            'activeTab',
+            'pendingTopicsCount',
+            'topicSearch',
+            'pendingQuizzesCount',
+            'approvedQuizzesCount',
+            'pendingQuizzesByTopic',
+            'quizStatsByTopic'
+        ));
+    }
+
+    public function showTopicQuestions(Topic $topic, Request $request): View|RedirectResponse
+    {
+        if ($topic->review_status !== 'approved' || ! $topic->is_active) {
+            return redirect()->route('admin.ai-recommendations.index')
+                ->withErrors(['topic' => 'Setujui topik terlebih dahulu untuk meninjau soal di dalamnya.']);
+        }
+
+        $statusFilter = $request->query('status', 'pending');
+        if (! in_array($statusFilter, ['pending', 'approved', 'rejected', 'all'], true)) {
+            $statusFilter = 'pending';
+        }
+
+        $quizCounts = $topic->quizzes()
+            ->selectRaw('review_status, count(*) as count')
+            ->groupBy('review_status')
+            ->pluck('count', 'review_status');
+        $pendingQuizzesCount = (int) $quizCounts->get('pending', 0);
+        $approvedQuizzesCount = (int) $quizCounts->get('approved', 0);
+        $rejectedQuizzesCount = (int) $quizCounts->get('rejected', 0);
+        $totalQuizzesCount = $pendingQuizzesCount + $approvedQuizzesCount + $rejectedQuizzesCount;
+        $reviewedQuizzesCount = $approvedQuizzesCount + $rejectedQuizzesCount;
+        $reviewProgress = $totalQuizzesCount > 0
+            ? (int) round(($reviewedQuizzesCount / $totalQuizzesCount) * 100)
+            : 0;
+
+        $quizzes = $topic->quizzes()
+            ->when($statusFilter !== 'all', fn ($query) => $query->where('review_status', $statusFilter))
+            ->orderBy('id')
+            ->paginate(4)
+            ->withQueryString();
+
+        return view('admin.ai-recommendations.topic-questions', compact(
+            'topic',
             'statusFilter',
-            'topicFilter',
             'pendingQuizzesCount',
             'approvedQuizzesCount',
             'rejectedQuizzesCount',
-            'pendingRecommendationsCount',
-            'totalPendingCount',
-            'pendingQuizzesByTopic',
-            'quizStatsByTopic'
+            'totalQuizzesCount',
+            'reviewedQuizzesCount',
+            'reviewProgress',
+            'quizzes'
         ));
     }
 
@@ -236,7 +204,8 @@ class AiRecommendationController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('success', "Topik \"{$topic->title}\" berhasil disetujui.");
+        return redirect()->route('admin.ai-recommendations.topics.show', $topic)
+            ->with('success', "Topik \"{$topic->title}\" disetujui. Silakan lanjutkan review soal.");
     }
 
     public function rejectTopic(Topic $topic): RedirectResponse

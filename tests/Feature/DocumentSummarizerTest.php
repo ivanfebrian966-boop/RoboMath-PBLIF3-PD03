@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\AI\AIManager;
+use App\AI\DTOs\AIChatResponse;
 use App\Models\DocumentSummary;
 use App\Models\Quiz;
 use App\Models\Topic;
@@ -46,6 +48,8 @@ class DocumentSummarizerTest extends TestCase
         $response->assertSee('Unggah dokumen materi');
         $response->assertSee('Ajukan soal ke Review AI');
         $response->assertSee('Mengekstrak materi dokumen...');
+        $response->assertSee('loading-elapsed-time', false);
+        $response->assertSee('aria-label="Estimasi kemajuan pemrosesan"', false);
     }
 
     public function test_admin_can_summarize_direct_text_content(): void
@@ -53,6 +57,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        $this->mockDocumentSummaryResponse();
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan adalah bagian dari keseluruhan. Pembilang menunjukkan bagian yang diambil sedangkan penyebut menunjukkan jumlah seluruh bagian sama besar. Contohnya adalah setengah atau satu per dua.',
@@ -73,9 +78,38 @@ class DocumentSummarizerTest extends TestCase
         ]);
     }
 
+    public function test_does_not_save_generic_questions_when_ai_returns_no_questions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->mock(AIManager::class)
+            ->shouldReceive('chat')
+            ->once()
+            ->andReturn(new AIChatResponse('## Ringkasan\nMateri pecahan.', 'mock'));
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => 'Pecahan adalah bagian dari keseluruhan. Pembilang menunjukkan bagian yang diambil, sedangkan penyebut menunjukkan jumlah bagian yang sama besar.',
+            'custom_title' => 'Materi Pecahan',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath(
+                'message',
+                'AI tidak menghasilkan soal yang sesuai dengan isi dokumen. Silakan coba kembali atau gunakan instruksi yang lebih jelas.'
+            );
+        $this->assertDatabaseCount('soal', 0);
+        $this->assertDatabaseHas('dokumen', [
+            'user_id' => $admin->id,
+            'title' => 'Materi Pecahan',
+            'status' => 'gagal',
+            'error_message' => 'AI tidak menghasilkan soal yang sesuai dengan isi dokumen. Silakan coba kembali atau gunakan instruksi yang lebih jelas.',
+        ]);
+    }
+
     public function test_document_processing_creates_chunks_and_pending_review_content(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
+        $this->mockDocumentSummaryResponse();
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan merupakan bagian dari keseluruhan. Pembilang menunjukkan jumlah bagian yang diambil. Penyebut menunjukkan jumlah seluruh bagian yang sama besar. Contohnya satu per dua.',
@@ -223,6 +257,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        $this->mockDocumentSummaryResponse();
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan adalah bagian dari keseluruhan. Pembilang menunjukkan bagian yang diambil sedangkan penyebut menunjukkan jumlah seluruh bagian sama besar. Contohnya adalah setengah atau satu per dua.',
@@ -248,6 +283,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        $this->mockDocumentSummaryResponse(essay: true);
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan adalah bagian dari keseluruhan. Pembilang menunjukkan bagian yang diambil sedangkan penyebut menunjukkan jumlah seluruh bagian sama besar. Contohnya adalah setengah atau satu per dua.',
@@ -273,6 +309,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        $this->mockDocumentSummaryResponse(questionCount: 6, essay: true);
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan adalah bagian dari keseluruhan. Pembilang menunjukkan bagian yang diambil sedangkan penyebut menunjukkan jumlah seluruh bagian sama besar. Contohnya adalah setengah atau satu per dua.',
@@ -294,6 +331,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        $this->mockDocumentSummaryResponse(withDocument: true);
 
         $file = UploadedFile::fake()->createWithContent(
             'matematika_dasar.txt',
@@ -611,7 +649,7 @@ MD;
         ]);
 
         // 1. Visit Review AI page
-        $resIndex = $this->actingAs($admin)->get(route('admin.ai-recommendations.index', ['tab' => 'quiz']));
+        $resIndex = $this->actingAs($admin)->get(route('admin.ai-recommendations.topics.show', $topic));
         $resIndex->assertStatus(200);
         $resIndex->assertSee('Berapa jumlah sisi pada segitiga sama sisi?');
 
@@ -679,6 +717,7 @@ MD;
     public function test_admin_can_summarize_math_document_with_long_cover_and_fractions(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
+        $this->mockDocumentSummaryResponse();
         $cover = str_repeat('Dokumen Modul Kurikulum Merdeka Sekolah Dasar Tahun Pelajaran 2026 Identitas Penyusun. ', 40);
         $mathContent = 'Latihan Pecahan dan Pengukuran Waktu: 1/2 + 1/4 = 3/4, 3/5 + 1/5 = 4/5. Pukul 07.30 selama 1 jam 30 menit.';
 
@@ -692,5 +731,39 @@ MD;
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('status', 'selesai');
+    }
+
+    private function mockDocumentSummaryResponse(
+        int $questionCount = 5,
+        bool $essay = false,
+        bool $withDocument = false
+    ): void {
+        $summary = "## Paket Soal: Materi Matematika\n\n"
+            ."### Ringkasan Materi\nMateri menjelaskan konsep matematika yang menjadi sumber soal.\n\n";
+
+        for ($number = 1; $number <= $questionCount; $number++) {
+            if ($essay) {
+                $summary .= "### 📝 Soal {$number}\n"
+                    ."Jelaskan konsep matematika yang dibahas dalam dokumen.\n\n"
+                    ."> **🔑 Kunci Jawaban:** Jawaban menjelaskan konsep yang terdapat pada dokumen.\n"
+                    ."> **💡 Pembahasan & Langkah:** Penjelasan merujuk pada materi yang diberikan.\n\n";
+
+                continue;
+            }
+
+            $summary .= "### 📝 Soal {$number}\n"
+                ."Berdasarkan informasi dalam dokumen, manakah pernyataan yang tepat?\n"
+                ."- A. Pernyataan yang sesuai dengan konsep.\n"
+                ."- B. Pernyataan yang tidak sesuai dengan konsep.\n"
+                ."- C. Pernyataan yang tidak dibahas dalam dokumen.\n"
+                ."- D. Pernyataan yang bertentangan dengan konsep.\n\n"
+                ."> **🔑 Kunci Jawaban:** A. Pernyataan yang sesuai dengan konsep.\n"
+                ."> **💡 Pembahasan:** Jawaban mengikuti konsep matematika pada dokumen.\n\n";
+        }
+
+        $this->mock(AIManager::class)
+            ->shouldReceive($withDocument ? 'chatWithDocument' : 'chat')
+            ->once()
+            ->andReturn(new AIChatResponse($summary, 'mock'));
     }
 }

@@ -37,6 +37,7 @@ return [
 
     'ai' => [
         'provider' => env('AI_PROVIDER', 'mock'),
+        'quiz_generator' => env('AI_QUIZ_GENERATOR', 'python'),
 
         'python' => [
             'url' => env('AI_PYTHON_URL', 'http://127.0.0.1:8765'),

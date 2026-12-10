@@ -133,6 +133,7 @@ Route::middleware(['auth', RoleMiddleware::class.':admin'])->prefix('admin')->na
 
     // Rekomendasi & Review AI
     Route::get('/ai-recommendations', [AiRecommendationController::class, 'index'])->name('ai-recommendations.index');
+    Route::get('/ai-recommendations/topics/{topic}', [AiRecommendationController::class, 'showTopicQuestions'])->name('ai-recommendations.topics.show');
     Route::post('/ai-recommendations/{aiRecommendation}/approve', [AiRecommendationController::class, 'approve'])->name('ai-recommendations.approve');
     Route::post('/ai-recommendations/{aiRecommendation}/reject', [AiRecommendationController::class, 'reject'])->name('ai-recommendations.reject');
     Route::post('/ai-recommendations/quizzes/{quiz}/approve', [AiRecommendationController::class, 'approveQuiz'])->name('ai-recommendations.quizzes.approve');

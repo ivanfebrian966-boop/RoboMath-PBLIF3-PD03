@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\AI\AIManager;
+use App\AI\DTOs\AIChatResponse;
 use App\Models\DocumentSummary;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,6 +49,8 @@ class PythonDocumentSummarizerTest extends TestCase
 
     public function test_admin_upload_renders_python_summary_and_questions(): void
     {
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
         Http::preventStrayRequests();
         Http::fake([
             'http://127.0.0.1:8765/analyze' => Http::response($this->pythonPayload(), 200),
@@ -122,7 +126,7 @@ class PythonDocumentSummarizerTest extends TestCase
         });
     }
 
-    public function test_python_engine_failure_falls_back_to_local_generator(): void
+    public function test_python_engine_failure_does_not_create_unrelated_local_questions(): void
     {
         Http::preventStrayRequests();
         Http::fake([
@@ -136,12 +140,75 @@ class PythonDocumentSummarizerTest extends TestCase
             'custom_title' => 'Materi Bilangan',
         ]);
 
-        $response->assertOk()->assertJsonPath('success', true);
-        $this->assertStringContainsString('robomath-local', (string) $response->json('provider'));
-        $this->assertStringContainsString(
-            'ai/start-server.bat',
-            (string) $response->json('summary_markdown')
-        );
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath(
+                'message',
+                'Mesin AI Python tidak tersedia. Jalankan ai/start-server.bat lalu coba kembali.'
+            );
+        $this->assertDatabaseCount('soal', 0);
+        $this->assertSame('gagal', DocumentSummary::firstOrFail()->status);
+    }
+
+    public function test_python_failure_falls_back_to_the_configured_ai_provider(): void
+    {
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response(['error' => 'down'], 500),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->mock(AIManager::class)
+            ->shouldReceive('chat')
+            ->once()
+            ->andReturn(new AIChatResponse(
+                "## Paket Soal\n\n### 📝 Soal 1\nBerapakah 3 + 4?\n"
+                    ."- A. 5\n- B. 6\n- C. 7\n- D. 8\n\n"
+                    ."> **🔑 Kunci Jawaban:** C. 7\n"
+                    ."> **💡 Pembahasan:** 3 + 4 = 7.\n\n"
+                    ."### 📌 Rangkuman Konsep Kunci\n- Penjumlahan.",
+                'openai'
+            ));
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'Materi Penjumlahan',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('quiz_count', 1);
+        $this->assertStringContainsString('openai', (string) $response->json('provider'));
+        $this->assertDatabaseCount('soal', 1);
+    }
+
+    public function test_python_engine_does_not_generate_questions_for_unmatched_material(): void
+    {
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
+        Http::preventStrayRequests();
+        $payload = $this->pythonPayload(0);
+        $payload['detected']['material'] = 'bilangan kompleks';
+        $payload['detected']['material_matched'] = false;
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($payload, 200),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->mock(AIManager::class)->shouldNotReceive('chat');
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => 'Bilangan kompleks adalah bilangan dengan bagian real dan imajiner. Bentuknya a + bi, dengan i sebagai akar kuadrat dari -1.',
+            'custom_title' => 'Bilangan Kompleks',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('rejected', true);
+        $this->assertDatabaseCount('soal', 0);
+        $this->assertSame('gagal', DocumentSummary::firstOrFail()->status);
     }
 
     public function test_python_engine_422_returns_validation_error_without_fallback(): void
@@ -193,11 +260,11 @@ class PythonDocumentSummarizerTest extends TestCase
         $this->assertSame('gagal', $summary->status);
     }
 
-    public function test_essay_request_is_forwarded_and_rendered_as_essay(): void
+    public function test_essay_request_is_forwarded_but_rendered_as_multiple_choice(): void
     {
         Http::preventStrayRequests();
         Http::fake([
-            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonEssayPayload(3), 200),
+            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonPayload(3), 200),
         ]);
 
         $admin = User::factory()->create(['role' => 'admin']);
@@ -208,19 +275,44 @@ class PythonDocumentSummarizerTest extends TestCase
             'custom_prompt' => 'Buat 3 soal essay tentang penjumlahan',
         ]);
 
-        $response->assertOk()->assertJsonPath('quiz_count', 3);
-        $this->assertStringContainsString('Tipe:** Essay', (string) $response->json('summary_markdown'));
+        $response->assertOk()
+            ->assertJsonPath('quiz_count', 3)
+            ->assertSee('- A. Jawaban 1');
+        $this->assertStringNotContainsString('Tipe:** Essay', (string) $response->json('summary_markdown'));
 
         $this->assertDatabaseHas('soal', [
-            'type' => 'essay',
-            'options' => null,
+            'type' => 'pilihan_ganda',
         ]);
 
         Http::assertSent(function (Request $request): bool {
-            return $request->hasHeader('X-Question-Type', 'essay')
+            return $request->hasHeader('X-Question-Type', 'pilihan_ganda')
                 && $request->hasHeader('X-Question-Count', '3')
                 && $request->hasHeader('X-Custom-Prompt', rawurlencode('Buat 3 soal essay tentang penjumlahan'));
         });
+    }
+
+    public function test_python_engine_essay_response_is_rejected_without_saving_questions(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($this->pythonEssayPayload(1), 200),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => $this->materialText(),
+            'custom_title' => 'Materi Penjumlahan',
+            'custom_prompt' => 'Buat 1 soal essay tentang penjumlahan',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath(
+                'message',
+                'Mesin AI Python harus menghasilkan soal pilihan ganda dengan empat opsi dan kunci jawaban yang valid.'
+            );
+        $this->assertDatabaseCount('soal', 0);
+        $this->assertSame('gagal', DocumentSummary::firstOrFail()->status);
     }
 
     private function materialText(): string

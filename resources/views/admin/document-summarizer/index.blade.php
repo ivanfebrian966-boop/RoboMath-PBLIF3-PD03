@@ -388,8 +388,8 @@
 <div id="result-loading" class="fixed inset-0 z-[80] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm sm:max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-100 text-center space-y-4 font-poppins">
         <div class="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto">
-            <div class="absolute inset-0 rounded-full border-4 border-slate-100"></div>
-            <div class="absolute inset-0 rounded-full border-4 border-transparent border-t-[#2563EB] border-r-[#2563EB] -rotate-45 animate-spin"></div>
+            <div id="loading-ring-progress" class="absolute inset-0 rounded-full" style="background: conic-gradient(#2563EB 0deg, #F1F5F9 0deg);"></div>
+            <div class="absolute inset-1 rounded-full bg-white"></div>
             <div class="absolute inset-0 flex items-center justify-center">
                 <svg class="w-10 h-10 sm:w-12 sm:h-12" viewBox="0 0 80 80" fill="none" aria-hidden="true">
                     <path d="M40 11v10" stroke="#17182F" stroke-width="5" stroke-linecap="round"/>
@@ -405,16 +405,26 @@
             <h3 class="text-base sm:text-lg font-black text-[#17182F] tracking-tight" id="loading-stage-text">Mengekstrak materi dokumen...</h3>
             <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed">RoboMath sedang membaca isi dokumen dan menyusun butir soal.</p>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#FFDE67] bg-[#FFFBEB] text-[11px] sm:text-xs text-amber-900 font-semibold">
-                <span>⏱️</span> AI lokal butuh 1–3 menit. Mohon ditunggu.
+                <span>⏱️</span>
+                <span>AI lokal biasanya butuh 1–3 menit • </span>
+                <span id="loading-elapsed-time" role="timer" aria-live="off">00:00</span>
+                <span>berlalu</span>
             </div>
         </div>
         <div class="space-y-2 pt-1 max-w-xs mx-auto">
-            <div class="w-full bg-slate-100 h-2 sm:h-2.5 rounded-full overflow-hidden">
+            <div
+                class="w-full bg-slate-100 h-2 sm:h-2.5 rounded-full overflow-hidden"
+                role="progressbar"
+                aria-label="Estimasi kemajuan pemrosesan"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+            >
                 <div id="loading-progress-bar" class="bg-[#2563EB] h-full w-0 rounded-full transition-all duration-700"></div>
             </div>
             <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-                <span id="loading-progress-label">Menyiapkan dokumen</span>
-                <span id="loading-progress-percent">0%</span>
+                <span id="loading-progress-label">Menghitung estimasi</span>
+                <span><span id="loading-progress-percent">0%</span> estimasi</span>
             </div>
         </div>
     </div>
@@ -583,15 +593,8 @@
             <!-- Format Soal -->
             <div>
                 <label class="block text-[11px] sm:text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wider">Format soal</label>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#E8E1D5] bg-white text-xs sm:text-sm font-black text-[#17182F] cursor-pointer transition-all has-[:checked]:border-emerald-300 has-[:checked]:bg-[#CFFAE9] has-[:checked]:text-emerald-950">
-                        <input type="radio" name="publish-type" value="essay" id="publish-type-essay" class="sr-only" checked>
-                        <span>Essay / Uraian</span>
-                    </label>
-                    <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#E8E1D5] bg-white text-xs sm:text-sm font-black text-[#17182F] cursor-pointer transition-all has-[:checked]:border-[#2563EB] has-[:checked]:bg-[#2563EB] has-[:checked]:text-white">
-                        <input type="radio" name="publish-type" value="pilihan_ganda" id="publish-type-mcq" class="sr-only">
-                        <span>Pilihan Ganda (A-D)</span>
-                    </label>
+                <div class="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs sm:text-sm font-black text-blue-900">
+                    Pilihan Ganda (A-D)
                 </div>
             </div>
 
@@ -1091,46 +1094,62 @@
             const progressBar = document.getElementById('loading-progress-bar');
             const progressPercent = document.getElementById('loading-progress-percent');
             const progressLabel = document.getElementById('loading-progress-label');
+            const progressRing = document.getElementById('loading-ring-progress');
+            const progressTrack = progressBar?.parentElement;
+            const elapsedTime = document.getElementById('loading-elapsed-time');
+            const stageText = document.getElementById('loading-stage-text');
+            const estimatedDuration = 180000;
 
             if (isLoading) {
                 if (loading) { loading.style.display = 'flex'; loading.classList.remove('hidden'); }
-                state.loadingProgress = 4;
-                if (progressBar) progressBar.style.width = `${state.loadingProgress}%`;
-                if (progressPercent) progressPercent.textContent = `${state.loadingProgress}%`;
-                if (progressLabel) progressLabel.textContent = 'Menyiapkan dokumen';
+                const startedAt = Date.now();
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 }
 
-                const messages = [
-                    'Membaca berkas dokumen...',
-                    'Mengekstrak materi dokumen...',
-                    'AI sedang memvalidasi kesesuaian dokumen dengan dataset matematika SD...',
-                    'AI menyusun dan merancang butir soal kontekstual...',
-                    'Menyusun opsi jawaban, kunci, dan pembahasan...',
-                    'Hampir selesai, memformat paket soal...'
-                ];
-                let step = 0;
-                const textElem = document.getElementById('loading-stage-text');
-                if (window.loadingInterval) clearInterval(window.loadingInterval);
-                window.loadingInterval = setInterval(() => {
-                    state.loadingProgress = Math.min(92, state.loadingProgress + 2);
-                    step = Math.min(messages.length - 1, Math.floor(state.loadingProgress / 18));
-                    if (textElem) textElem.textContent = messages[step];
-                    if (progressBar) progressBar.style.width = `${state.loadingProgress}%`;
-                    if (progressPercent) progressPercent.textContent = `${state.loadingProgress}%`;
-                    if (progressLabel) {
-                        progressLabel.textContent = [
-                            'Menyiapkan dokumen',
-                            'Membaca dokumen',
-                            'Memvalidasi dataset AI',
-                            'Menyusun butir soal',
-                            'Memeriksa kunci dan pembahasan',
-                            'Menyelesaikan paket soal',
-                        ][step];
+                const updateProgress = () => {
+                    const elapsed = Date.now() - startedAt;
+                    const elapsedSeconds = Math.floor(elapsed / 1000);
+                    const minutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+                    const seconds = String(elapsedSeconds % 60).padStart(2, '0');
+                    state.loadingProgress = Math.min(95, Math.floor((elapsed / estimatedDuration) * 95));
+
+                    const progress = state.loadingProgress;
+                    const degrees = progress * 3.6;
+                    const stage = elapsed < 30000
+                        ? 'Membaca dan mengekstrak dokumen...'
+                        : elapsed < 60000
+                            ? 'Menganalisis materi matematika...'
+                            : elapsed < 120000
+                                ? 'Menyusun butir soal dan pembahasan...'
+                                : elapsed < estimatedDuration
+                                    ? 'Memeriksa hasil dan menyimpan paket soal...'
+                                    : 'Proses melebihi estimasi; server masih bekerja...';
+                    const label = elapsed < 30000
+                        ? 'Membaca dokumen'
+                        : elapsed < 60000
+                            ? 'Menganalisis materi'
+                            : elapsed < 120000
+                                ? 'Menyusun soal'
+                                : elapsed < estimatedDuration
+                                    ? 'Memeriksa hasil'
+                                    : 'Masih memproses';
+
+                    if (stageText) stageText.textContent = stage;
+                    if (progressBar) progressBar.style.width = `${progress}%`;
+                    if (progressPercent) progressPercent.textContent = `${progress}%`;
+                    if (progressLabel) progressLabel.textContent = label;
+                    if (progressRing) {
+                        progressRing.style.background = `conic-gradient(#2563EB ${degrees}deg, #F1F5F9 ${degrees}deg)`;
                     }
-                }, 1200);
+                    if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(progress));
+                    if (elapsedTime) elapsedTime.textContent = `${minutes}:${seconds}`;
+                };
+
+                if (window.loadingInterval) clearInterval(window.loadingInterval);
+                updateProgress();
+                window.loadingInterval = setInterval(updateProgress, 1000);
             } else {
                 if (loading) { loading.style.display = 'none'; loading.classList.add('hidden'); }
                 if (submitBtn) {
@@ -1139,6 +1158,14 @@
                 }
                 if (window.loadingInterval) clearInterval(window.loadingInterval);
                 window.loadingInterval = null;
+                state.loadingProgress = 0;
+                if (progressBar) progressBar.style.width = '0%';
+                if (progressPercent) progressPercent.textContent = '0%';
+                if (progressLabel) progressLabel.textContent = 'Menghitung estimasi';
+                if (progressRing) progressRing.style.background = 'conic-gradient(#2563EB 0deg, #F1F5F9 0deg)';
+                if (progressTrack) progressTrack.setAttribute('aria-valuenow', '0');
+                if (elapsedTime) elapsedTime.textContent = '00:00';
+                if (stageText) stageText.textContent = 'Mengekstrak materi dokumen...';
             }
         }
 
@@ -1340,8 +1367,6 @@
             const topicId = document.getElementById('publish-topic-id')?.value;
             const difficulty = document.querySelector('input[name="publish-difficulty"]:checked')?.value || 'sedang';
             const points = document.getElementById('publish-points')?.value || '10';
-            const selectedType = document.querySelector('input[name="publish-type"]:checked')?.value || 'essay';
-
             if (!topicId) {
                 Swal.fire({ icon: 'warning', title: 'Pilih topik', text: 'Silakan pilih topik tujuan untuk soal-soal ini.', background: '#FAF6EF', color: '#17182F', confirmButtonColor: '#2563EB' });
                 return;
@@ -1367,8 +1392,6 @@
                         markdown: state.activeSummaryMarkdown,
                         difficulty: difficulty,
                         points: parseInt(points),
-                        as_essay: (selectedType === 'essay'),
-                        type: selectedType,
                     })
                 });
 

@@ -78,7 +78,8 @@ class QuizEssayTest extends TestCase
     public function test_admin_generate_ai_uses_python_engine_for_essay_questions(): void
     {
         $this->seed();
-        config()->set('services.ai.provider', 'python');
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
 
         Http::preventStrayRequests();
         Http::fake([
@@ -131,7 +132,8 @@ class QuizEssayTest extends TestCase
     public function test_generate_ai_reads_stored_file_when_extracted_text_is_boilerplate(): void
     {
         $this->seed();
-        config()->set('services.ai.provider', 'python');
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
         Storage::fake('local');
 
         Http::preventStrayRequests();
@@ -173,6 +175,111 @@ class QuizEssayTest extends TestCase
         Http::assertSent(function (Request $request) use ($contents): bool {
             return $request->body() === $contents;
         });
+    }
+
+    public function test_python_multiple_choice_questions_map_answers_to_their_displayed_options(): void
+    {
+        $this->seed();
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response([
+                'questions' => [
+                    [
+                        'type' => 'pilihan_ganda',
+                        'question' => 'Berapakah hasil 2 + 2?',
+                        'options' => ['3', '4', '5', '6'],
+                        'answer' => '4',
+                        'explanation' => 'Dua ditambah dua hasilnya empat.',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $topic = Topic::firstOrFail();
+        $this->attachPythonMaterial($admin, $topic);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.quizzes.generate-ai'), [
+            'topic_id' => $topic->id,
+            'type' => 'pilihan_ganda',
+            'count' => 1,
+            'difficulty' => 'mudah',
+            'auto_save' => true,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('questions.0.type', 'pilihan_ganda')
+            ->assertJsonPath('questions.0.options.A', '3')
+            ->assertJsonPath('questions.0.options.B', '4')
+            ->assertJsonPath('questions.0.correct_answer', 'B');
+
+        $this->assertDatabaseHas('soal', [
+            'topic_id' => $topic->id,
+            'question' => 'Berapakah hasil 2 + 2?',
+            'correct_answer' => 'B',
+        ]);
+    }
+
+    public function test_python_multiple_choice_question_is_rejected_when_answer_is_not_visible(): void
+    {
+        $this->seed();
+        config()->set('services.ai.provider', 'mock');
+        config()->set('services.ai.quiz_generator', 'python');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response([
+                'questions' => [
+                    [
+                        'type' => 'pilihan_ganda',
+                        'question' => 'Soal dengan jawaban di luar opsi yang ditampilkan.',
+                        'options' => ['3', '4', '5', '6', '7'],
+                        'answer' => '7',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $topic = Topic::firstOrFail();
+        $this->attachPythonMaterial($admin, $topic);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.quizzes.generate-ai'), [
+            'topic_id' => $topic->id,
+            'type' => 'pilihan_ganda',
+            'count' => 1,
+            'difficulty' => 'mudah',
+            'auto_save' => true,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('saved_count', 1);
+
+        $this->assertDatabaseMissing('soal', [
+            'topic_id' => $topic->id,
+            'question' => 'Soal dengan jawaban di luar opsi yang ditampilkan.',
+        ]);
+    }
+
+    private function attachPythonMaterial(User $admin, Topic $topic): void
+    {
+        $document = DocumentSummary::create([
+            'user_id' => $admin->id,
+            'title' => 'Materi Penjumlahan',
+            'original_filename' => 'penjumlahan.txt',
+            'file_type' => 'txt',
+            'summary' => 'Ringkasan penjumlahan.',
+            'extracted_text' => 'Penjumlahan adalah operasi menggabungkan dua kumpulan benda. '
+                .'Contohnya, 3 + 4 = 7. Pengurangan adalah operasi mengurangi suatu bilangan. '
+                .'Contoh lain, 9 - 2 = 7. Bilangan cacah dipakai untuk menghitung banyak benda.',
+            'status' => 'selesai',
+        ]);
+        $topic->update(['document_summary_id' => $document->id]);
     }
 
     /**

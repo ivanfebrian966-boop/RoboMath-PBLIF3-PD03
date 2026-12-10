@@ -406,6 +406,22 @@ class PipelineTests(unittest.TestCase):
             any(question["answer"] == "7" for question in result["questions"])
         )
 
+    def test_does_not_generate_questions_when_material_is_not_matched(self) -> None:
+        material = (
+            "Bilangan kompleks adalah bilangan yang memiliki bagian real dan imajiner. "
+            "Bentuk umum bilangan kompleks adalah a + bi, dengan i sebagai akar kuadrat dari -1."
+        )
+
+        result = analyze_document(
+            data=material.encode("utf-8"),
+            filename="bilangan-kompleks.txt",
+            use_history=False,
+        )
+
+        self.assertFalse(result["detected"]["material_matched"])
+        self.assertEqual(result["questions"], [])
+        self.assertIn("soal tidak dibuat", result["warnings"][0])
+
     def test_respects_requested_question_count(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
@@ -480,7 +496,7 @@ class PipelineTests(unittest.TestCase):
             self.assertIn(question["answer"], question["options"])
             self.assertNotIn("Pilihan lain", " ".join(question["options"]))
 
-    def test_generates_essay_questions_without_options(self) -> None:
+    def test_generates_multiple_choice_questions_when_essay_is_requested(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
             filename="penjumlahan.txt",
@@ -492,12 +508,11 @@ class PipelineTests(unittest.TestCase):
 
         self.assertEqual(len(result["questions"]), 3)
         for question in result["questions"]:
-            self.assertEqual(question["type"], "essay")
-            self.assertEqual(question["options"], [])
-            self.assertTrue(question["answer"])
-            self.assertTrue(question["question"])
+            self.assertEqual(question["type"], "pilihan_ganda")
+            self.assertEqual(len(question["options"]), 4)
+            self.assertIn(question["answer"], question["options"])
 
-    def test_generates_mixed_question_types(self) -> None:
+    def test_generates_only_multiple_choice_when_mixed_types_are_requested(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
             filename="penjumlahan.txt",
@@ -506,10 +521,12 @@ class PipelineTests(unittest.TestCase):
             use_history=False,
         )
 
-        types = {question["type"] for question in result["questions"]}
-        self.assertEqual(types, {"essay", "pilihan_ganda"})
+        self.assertEqual(
+            {question["type"] for question in result["questions"]},
+            {"pilihan_ganda"},
+        )
 
-    def test_prompt_focus_is_used_for_first_question(self) -> None:
+    def test_prompt_focus_is_used_for_first_multiple_choice_question(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
             filename="penjumlahan.txt",
@@ -519,6 +536,7 @@ class PipelineTests(unittest.TestCase):
             use_history=False,
         )
 
+        self.assertEqual(result["questions"][0]["type"], "pilihan_ganda")
         self.assertIn("pengurangan", result["questions"][0]["question"].lower())
 
     def test_history_prevents_repeating_questions_between_generations(self) -> None:

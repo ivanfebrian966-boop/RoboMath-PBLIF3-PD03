@@ -66,12 +66,16 @@ def analyze_document(
         document.text,
         seed=seed,
         prompt=custom_prompt or "",
-        question_type=question_type or "pilihan_ganda",
+        question_type="pilihan_ganda",
         difficulty=difficulty,
         history=history,
     )
-    questions = generator.generate(
-        detection.blueprints, count, detection.grade, detection.material
+    questions = (
+        generator.generate(
+            detection.blueprints, count, detection.grade, detection.material
+        )
+        if detection.material_matched
+        else []
     )
 
     if key and questions:
@@ -88,9 +92,9 @@ def analyze_document(
         )
     if not detection.material_matched:
         warnings.append(
-            "Materi tidak cocok persis dengan dataset; spesifikasi soal memakai kelas terdeteksi."
+            "Materi tidak cocok dengan dataset yang didukung; soal tidak dibuat agar tidak memakai acuan materi lain."
         )
-    if generator.exam.is_exam:
+    if generator.exam.is_exam and questions:
         warnings.append(
             f"Dokumen berisi {len(generator.exam.items)} butir soal ujian; soal baru disusun mengikuti pola butir tersebut."
         )
