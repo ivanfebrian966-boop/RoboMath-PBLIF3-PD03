@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import random
 import sys
@@ -38,7 +39,14 @@ from engine.numberfacts import (  # noqa: E402
     number_to_words,
     parse_number_words,
 )
-from engine.ocr import _ordered_text, reflow_ocr_text  # noqa: E402
+from engine.ocr import (  # noqa: E402
+    _enhance_image,
+    _estimate_skew,
+    _needs_enhancement,
+    _ordered_text,
+    _result_quality,
+    reflow_ocr_text,
+)
 from engine.pipeline import analyze_document  # noqa: E402
 from engine.summarizer import extract_key_concepts, summarize  # noqa: E402
 
@@ -207,6 +215,107 @@ class OcrFallbackTests(unittest.TestCase):
         )()
 
         self.assertEqual(_ordered_text(result), "pertama kedua")
+
+    def test_ordered_text_rebuilds_stacked_fraction(self) -> None:
+        result = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["A.", "1", "18", "Pilih"],
+                "boxes": [
+                    [[40, 48], [80, 48], [80, 68], [40, 68]],
+                    [[58, 30], [70, 30], [70, 44], [58, 44]],
+                    [[54, 46], [74, 46], [74, 66], [54, 66]],
+                    [[120, 48], [170, 48], [170, 68], [120, 68]],
+                ],
+                "scores": [0.99, 0.99, 0.99, 0.99],
+            },
+        )()
+
+        self.assertEqual(_ordered_text(result), "A. 1/18 Pilih")
+
+    def test_ordered_text_drops_cjk_hallucination(self) -> None:
+        result = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["3 \u5341 10", "\u5e38", "1/2"],
+                "boxes": [
+                    [[10, 10], [60, 10], [60, 24], [10, 24]],
+                    [[100, 10], [110, 10], [110, 24], [100, 24]],
+                    [[10, 30], [40, 30], [40, 44], [10, 44]],
+                ],
+                "scores": [0.9, 0.5, 0.95],
+            },
+        )()
+
+        ordered = _ordered_text(result)
+        self.assertIn("3 10", ordered)
+        self.assertNotIn("\u5341", ordered)
+        self.assertNotIn("\u5e38", ordered)
+
+    def test_needs_enhancement_flags_low_confidence_result(self) -> None:
+        good = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["Bilangan dua angka dimulai dari 10 sampai 99"] * 2,
+                "scores": [0.98, 0.97],
+            },
+        )()
+        weak = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["Bilangan dua angka dimulai dari 10 sampai 99"],
+                "scores": [0.55],
+            },
+        )()
+        garbled = type(
+            "OcrResult",
+            (),
+            {
+                "txts": ["xq zt rk bv nm kl pp qw rr ww tt yy"],
+                "scores": [0.99],
+            },
+        )()
+
+        self.assertFalse(_needs_enhancement(good))
+        self.assertTrue(_needs_enhancement(weak))
+        self.assertTrue(_needs_enhancement(garbled))
+        self.assertGreater(_result_quality(good), _result_quality(weak))
+        self.assertGreater(_result_quality(weak), _result_quality(garbled))
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("cv2") and importlib.util.find_spec("numpy"),
+        "OpenCV/NumPy tidak terpasang",
+    )
+    def test_enhance_image_deskews_and_normalizes_contrast(self) -> None:
+        import cv2
+        import numpy as np
+
+        image = np.full((400, 300, 3), 180, dtype=np.uint8)
+        for y in range(60, 340, 24):
+            cv2.line(image, (40, y), (260, y), (60, 60, 60), 3)
+        angle = 4.0
+        matrix = cv2.getRotationMatrix2D((150, 200), angle, 1.0)
+        rotated = cv2.warpAffine(
+            image,
+            matrix,
+            (300, 400),
+            flags=cv2.INTER_LINEAR,
+            borderValue=(180, 180, 180),
+        )
+        gray = cv2.cvtColor(rotated, cv2.COLOR_RGB2GRAY)
+
+        estimated = _estimate_skew(gray)
+        enhanced = _enhance_image(rotated)
+
+        self.assertGreater(abs(estimated), 1.5)
+        self.assertIsNotNone(enhanced)
+        self.assertEqual(enhanced.shape, rotated.shape)
+        self.assertEqual(enhanced.dtype, np.uint8)
+        self.assertGreater(int(enhanced[0, 0, 0]), 200)
 
     def test_garbled_glyph_block_is_not_readable(self) -> None:
         glyph_block = "/18/19 \u25a1 /21/22/23/24/25/26/24/25 \u25a1 " * 40
