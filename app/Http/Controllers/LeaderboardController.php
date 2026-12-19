@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LeaderboardController extends Controller
@@ -20,9 +21,11 @@ class LeaderboardController extends Controller
     public function index(Request $request): View
     {
         $user = Auth::user();
-        $kelasFilter = $request->query('kelas', 'all');
+        $kelasFilter = $request->validate([
+            'kelas' => ['sometimes', Rule::in(['all', '3'])],
+        ])['kelas'] ?? 'all';
 
-        $query = User::where('role', 'siswa')->where('is_active', true);
+        $query = User::where('role', 'siswa')->where('is_active', true)->where('kelas', 3);
 
         if ($kelasFilter !== 'all') {
             $query->where('kelas', (int) $kelasFilter);
@@ -41,7 +44,7 @@ class LeaderboardController extends Controller
 
         // If user not in top 50, calculate their rank
         if ($userRank === null && $user->isSiswa()) {
-            $rankQuery = User::where('role', 'siswa')->where('is_active', true);
+            $rankQuery = User::where('role', 'siswa')->where('is_active', true)->where('kelas', 3);
             if ($kelasFilter !== 'all') {
                 $rankQuery->where('kelas', (int) $kelasFilter);
             }
@@ -94,12 +97,15 @@ class LeaderboardController extends Controller
      */
     public function teacherLeaderboard(Request $request): View
     {
-        $kelasFilter = $request->query('kelas', 'all');
+        $kelasFilter = $request->validate([
+            'kelas' => ['sometimes', Rule::in(['all', '3'])],
+        ])['kelas'] ?? 'all';
         $user = Auth::user();
 
         $query = User::query()
             ->where('role', 'siswa')
             ->where('is_active', true)
+            ->where('kelas', 3)
             ->when($user->isGuru(), fn (Builder $query) => $query->whereHas(
                 'classRooms',
                 fn (Builder $classRooms) => $classRooms->where('kelas.teacher_id', $user->id)

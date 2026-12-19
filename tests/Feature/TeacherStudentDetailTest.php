@@ -25,28 +25,28 @@ class TeacherStudentDetailTest extends TestCase
             'name' => 'Budi Pratama',
             'email' => 'budi@example.test',
             'role' => 'siswa',
-            'kelas' => 1,
+            'kelas' => 3,
             'total_score' => 175,
             'level' => 1,
         ]);
         $classRoom = ClassRoom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Kelas Satu',
+            'name' => 'Kelas Tiga',
             'code' => Str::upper(Str::random(8)),
-            'kelas_level' => 1,
+            'kelas_level' => 3,
         ]);
         $classRoom->students()->attach($student->id);
         $classRoom->students()->attach(User::factory()->create([
             'role' => 'siswa',
-            'kelas' => 1,
+            'kelas' => 3,
             'total_score' => 250,
         ])->id);
 
         $topic = Topic::create([
-            'title' => 'Urutan (Sequencing)',
-            'slug' => 'urutan-sequencing-detail',
-            'description' => 'Topik urutan untuk detail progres.',
-            'kelas_level' => 1,
+            'title' => 'Bab 1: Bilangan Cacah sampai 1.000',
+            'slug' => 'bilangan-cacah-1000-detail',
+            'description' => 'Bilangan cacah untuk detail progres.',
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'urutan',
             'is_active' => true,
@@ -55,8 +55,8 @@ class TeacherStudentDetailTest extends TestCase
         $classRoom->topics()->attach($topic->id);
         $lessons = collect(range(1, 2))->map(fn (int $number): Lesson => Lesson::create([
             'topic_id' => $topic->id,
-            'title' => "Materi Urutan {$number}",
-            'slug' => "materi-urutan-detail-{$number}",
+            'title' => "Bilangan Cacah {$number}",
+            'slug' => "materi-bilangan-cacah-detail-{$number}",
             'content' => 'Isi materi pengujian.',
             'order' => $number,
         ]));
@@ -120,7 +120,7 @@ class TeacherStudentDetailTest extends TestCase
             ->assertSee('#2')
             ->assertSee('Riwayat sesi belajar')
             ->assertSee('Berlangsung')
-            ->assertSee('Urutan (Sequencing)')
+            ->assertSee('Bab 1: Bilangan Cacah sampai 1.000')
             ->assertSee('Akurasi per topik')
             ->assertSee('Materi dikuasai: 50%');
 
@@ -133,12 +133,12 @@ class TeacherStudentDetailTest extends TestCase
     {
         $teacher = User::factory()->create(['role' => 'guru']);
         $otherTeacher = User::factory()->create(['role' => 'guru']);
-        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 1]);
+        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 3]);
         $otherClass = ClassRoom::create([
             'teacher_id' => $otherTeacher->id,
             'name' => 'Kelas Guru Lain',
             'code' => Str::upper(Str::random(8)),
-            'kelas_level' => 1,
+            'kelas_level' => 3,
         ]);
         $otherClass->students()->attach($student->id);
 

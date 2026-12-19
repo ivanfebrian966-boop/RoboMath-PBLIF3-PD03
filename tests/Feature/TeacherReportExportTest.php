@@ -14,7 +14,7 @@ class TeacherReportExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_teacher_can_download_a_pdf_containing_only_their_students_in_the_selected_class(): void
+    public function test_teacher_can_download_a_pdf_containing_only_their_grade_three_students(): void
     {
         $teacher = User::factory()->create(['role' => 'guru']);
         $otherTeacher = User::factory()->create(['role' => 'guru']);
@@ -22,32 +22,32 @@ class TeacherReportExportTest extends TestCase
             'name' => 'Siswa Pantauan',
             'email' => 'pantauan@example.test',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
         ]);
         $otherClassStudent = User::factory()->create([
-            'name' => 'Siswa Kelas Lima',
+            'name' => 'Siswa Kelas Tiga Lain',
             'role' => 'siswa',
-            'kelas' => 5,
+            'kelas' => 3,
         ]);
         $otherTeacherStudent = User::factory()->create([
             'name' => 'Siswa Guru Lain',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
         ]);
-        $this->assignStudentToTeacher($teacher, $student, 4);
-        $this->assignStudentToTeacher($teacher, $otherClassStudent, 5);
-        $this->assignStudentToTeacher($otherTeacher, $otherTeacherStudent, 4);
+        $this->assignStudentToTeacher($teacher, $student, 3);
+        $this->assignStudentToTeacher($teacher, $otherClassStudent, 3);
+        $this->assignStudentToTeacher($otherTeacher, $otherTeacherStudent, 3);
 
-        $response = $this->actingAs($teacher)->get(route('guru.laporan.pdf', ['kelas' => 4]));
+        $response = $this->actingAs($teacher)->get(route('guru.laporan.pdf', ['kelas' => 3]));
 
         $response->assertOk()
             ->assertHeader('content-type', 'application/pdf');
-        $this->assertStringContainsString('laporan-siswa-kelas4-', $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('laporan-siswa-kelas3-', $response->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF-', $response->getContent());
 
         $reportText = (new Parser)->parseContent($response->getContent())->getText();
         $this->assertStringContainsString('Siswa Pantauan', $reportText);
-        $this->assertStringNotContainsString('Siswa Kelas Lima', $reportText);
+        $this->assertStringContainsString('Siswa Kelas Tiga Lain', $reportText);
         $this->assertStringNotContainsString('Siswa Guru Lain', $reportText);
     }
 
@@ -57,21 +57,21 @@ class TeacherReportExportTest extends TestCase
         $student = User::factory()->create([
             'name' => 'Siswa Pantauan',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
         ]);
         $otherClassStudent = User::factory()->create([
-            'name' => 'Siswa Kelas Lima',
+            'name' => 'Siswa Kelas Tiga Lain',
             'role' => 'siswa',
-            'kelas' => 5,
+            'kelas' => 3,
         ]);
-        $this->assignStudentToTeacher($teacher, $student, 4);
-        $this->assignStudentToTeacher($teacher, $otherClassStudent, 5);
+        $this->assignStudentToTeacher($teacher, $student, 3);
+        $this->assignStudentToTeacher($teacher, $otherClassStudent, 3);
 
-        $response = $this->actingAs($teacher)->get(route('guru.laporan.download', ['kelas' => 4]));
+        $response = $this->actingAs($teacher)->get(route('guru.laporan.download', ['kelas' => 3]));
 
         $response->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        $this->assertStringContainsString('laporan-siswa-kelas4-', $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('laporan-siswa-kelas3-', $response->headers->get('content-disposition'));
 
         $temporaryFile = $response->baseResponse->getFile()->getPathname();
         $archive = new ZipArchive;
@@ -81,7 +81,7 @@ class TeacherReportExportTest extends TestCase
             $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
             $this->assertIsString($worksheet);
             $this->assertStringContainsString('Siswa Pantauan', $worksheet);
-            $this->assertStringNotContainsString('Siswa Kelas Lima', $worksheet);
+            $this->assertStringContainsString('Siswa Kelas Tiga Lain', $worksheet);
         } finally {
             $archive->close();
             if (is_file($temporaryFile)) {

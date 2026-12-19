@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ClassRoomController extends Controller
@@ -33,6 +34,7 @@ class ClassRoomController extends Controller
     {
         $topics = Topic::where('is_active', true)
             ->where('review_status', 'approved')
+            ->where('kelas_level', 3)
             ->withCount(['quizzes' => fn ($query) => $query
                 ->where('is_active', true)
                 ->where('review_status', 'approved')
@@ -48,14 +50,14 @@ class ClassRoomController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'kelas_level' => ['required', 'integer', 'min:1', 'max:6'],
+            'kelas_level' => ['required', 'integer', Rule::in([3])],
             'topic_ids' => ['required', 'array', 'min:1'],
             'topic_ids.*' => ['integer', 'exists:topik,id'],
         ]);
 
         $topicIds = array_unique($validated['topic_ids']);
         $validTopicCount = Topic::whereIn('id', $topicIds)
-            ->where('kelas_level', $validated['kelas_level'])
+            ->where('kelas_level', 3)
             ->where('is_active', true)
             ->where('review_status', 'approved')
             ->count();

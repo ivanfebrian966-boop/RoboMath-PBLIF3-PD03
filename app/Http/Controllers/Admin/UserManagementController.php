@@ -53,7 +53,7 @@ class UserManagementController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:pengguna,email'],
             'password' => ['required', 'string', 'min:6'],
             'role' => ['required', 'in:siswa,guru,admin'],
-            'kelas' => ['nullable', 'required_if:role,siswa', 'integer', 'min:1', 'max:6'],
+            'kelas' => ['nullable', 'required_if:role,siswa', 'integer', 'in:3'],
         ]);
 
         $validated['is_active'] = true;
@@ -72,7 +72,7 @@ class UserManagementController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('pengguna')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:6'],
             'role' => ['required', 'in:siswa,guru,admin'],
-            'kelas' => ['nullable', 'required_if:role,siswa', 'integer', 'min:1', 'max:6'],
+            'kelas' => ['nullable', 'required_if:role,siswa', 'integer', 'in:3'],
             'is_active' => ['nullable'],
         ]);
 

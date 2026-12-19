@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AiRecommendation;
 use App\Models\Quiz;
 use App\Models\Topic;
 use App\Models\User;
@@ -77,13 +78,58 @@ class AiRecommendationControllerTest extends TestCase
             ->assertSessionHasErrors('topic');
     }
 
+    public function test_admin_cannot_approve_a_topic_outside_grade_three(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $topic = $this->createTopic('Topik Kelas Lama', 'pending', false);
+        $topic->update(['kelas_level' => 4]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.ai-recommendations.topics.approve', $topic))
+            ->assertSessionHasErrors('topic');
+
+        $this->assertDatabaseHas('topik', [
+            'id' => $topic->id,
+            'kelas_level' => 4,
+            'review_status' => 'pending',
+            'is_active' => false,
+        ]);
+    }
+
+    public function test_review_ai_badge_counts_only_items_available_in_the_review_queue(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'siswa']);
+
+        $pendingTopic = $this->createTopic('Topik Menunggu', 'pending', false);
+        $this->createQuiz($pendingTopic, 'Soal pada topik yang menunggu');
+
+        $approvedTopic = $this->createTopic('Topik Disetujui', 'approved', true);
+        $this->createQuiz($approvedTopic, 'Soal siap direview');
+
+        $otherGradeTopic = $this->createTopic('Topik Kelas Lain', 'approved', true);
+        $otherGradeTopic->update(['kelas_level' => 4]);
+        $this->createQuiz($otherGradeTopic, 'Soal kelas lain');
+
+        AiRecommendation::create([
+            'student_id' => $student->id,
+            'topic_id' => $approvedTopic->id,
+            'reason' => 'Rekomendasi diagnostik tidak tampil pada antrian Review AI.',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertSee('bg-rose-500 text-white">2</span>', false);
+    }
+
     private function createTopic(string $title, string $reviewStatus, bool $isActive): Topic
     {
         return Topic::create([
             'title' => $title,
             'slug' => Str::slug($title).'-'.Str::lower(Str::random(8)),
             'description' => 'Topik pengujian review AI.',
-            'kelas_level' => 4,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'pola',
             'is_active' => $isActive,

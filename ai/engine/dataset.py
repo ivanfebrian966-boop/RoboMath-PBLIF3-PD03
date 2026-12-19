@@ -133,13 +133,30 @@ MATERIAL_ALIASES = {
         "sisi",
         "sudut",
         "titik",
+        "garis",
+        "tegak",
+        "lurus",
+        "sejajar",
         "segitiga",
         "persegi",
     },
-    "whole numbers up to 1000": {"bilangan", "cacah", "1000", "ribu", "ratusan"},
-    "measurement of length and weight": {"pengukuran", "panjang", "berat", "mengukur", "cm", "meter", "kg", "gram"},
-    "data presentation in tables": {"data", "tabel", "penyajian", "menyajikan", "frekuensi"},
-    "mathematical sentence": {"kalimat", "matematika", "persamaan", "operasi"},
+    "whole numbers up to 1000": {
+        "bilangan", "lambang", "cacah", "1000", "ribu", "ratusan", "puluhan",
+        "satuan", "nilai", "tempat", "penjumlahan", "pengurangan", "perkalian",
+        "pembagian", "membandingkan", "mengurutkan",
+    },
+    "measurement of length and weight": {
+        "pengukuran", "panjang", "berat", "mengukur", "hubungan", "antarsatuan",
+        "baku", "cm", "meter", "kg", "gram", "sentimeter",
+    },
+    "data presentation in tables": {
+        "data", "tabel", "penyajian", "menyajikan", "frekuensi", "mengurutkan",
+        "membandingkan",
+    },
+    "mathematical sentence": {
+        "kalimat", "matematika", "persamaan", "operasi", "penjumlahan",
+        "pengurangan", "bilangan", "cacah",
+    },
     "cara melakukan penjumlahan": {"penjumlahan", "menjumlahkan", "tambah", "bersusun"},
     "cara melakukan pengurangan": {"pengurangan", "mengurangi", "kurang", "bersusun"},
     "seperempat dari benda utuh": {"seperempat", "pecahan", "benda", "utuh", "empat"},
@@ -242,7 +259,7 @@ class DatasetCatalog:
         material, material_matched = self._match_material(
             token_counts, document_lower, title_tokens, heading_text, concepts
         )
-        grade = self._match_grade(text, requested_grade, material, material_matched)
+        grade = "Grade 3"
 
         exact = [
             item
@@ -291,7 +308,7 @@ class DatasetCatalog:
                 if not any(value is not None for value in row):
                     continue
                 grade_match = re.search(r"\d+", cell(row, "grade"))
-                if not grade_match:
+                if not grade_match or int(grade_match.group()) != 3:
                     continue
                 blueprints.append(
                     Blueprint(
@@ -407,32 +424,6 @@ class DatasetCatalog:
         ):
             return best_material, True
         return (concepts[0] if concepts else "Materi Matematika"), False
-
-    def _match_grade(
-        self,
-        text: str,
-        requested_grade: str | None,
-        material: str,
-        material_matched: bool,
-    ) -> str:
-        if requested_grade:
-            match = re.search(r"\d+", requested_grade)
-            if match:
-                return f"Grade {int(match.group())}"
-
-        mention = re.search(r"\b(?:kelas|grade|tingkat)\s*([1-6])\b", text.lower())
-        if mention:
-            return f"Grade {int(mention.group(1))}"
-
-        if material_matched:
-            grades = Counter(
-                item.grade for item in self.blueprints if item.material == material
-            )
-            if grades:
-                return grades.most_common(1)[0][0]
-
-        grades = Counter(item.grade for item in self.blueprints)
-        return grades.most_common(1)[0][0]
 
     @staticmethod
     def _ordered_unique(blueprints: list[Blueprint]) -> list[Blueprint]:

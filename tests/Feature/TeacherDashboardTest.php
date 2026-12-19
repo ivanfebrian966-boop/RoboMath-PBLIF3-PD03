@@ -22,13 +22,13 @@ class TeacherDashboardTest extends TestCase
         $student = User::factory()->create([
             'name' => 'Siswa Uji',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
         ]);
         $classRoom = ClassRoom::create([
             'teacher_id' => $teacher->id,
             'name' => 'Kelas Uji',
             'code' => Str::upper(Str::random(8)),
-            'kelas_level' => 4,
+            'kelas_level' => 3,
         ]);
         $classRoom->students()->attach($student->id);
 
@@ -36,7 +36,7 @@ class TeacherDashboardTest extends TestCase
             'title' => 'Topik Uji',
             'slug' => "topik-uji-{$slugSuffix}",
             'description' => 'Topik untuk menguji grafik ketuntasan.',
-            'kelas_level' => 4,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'pola',
             'is_active' => true,

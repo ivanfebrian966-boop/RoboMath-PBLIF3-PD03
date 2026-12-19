@@ -14,19 +14,19 @@ class StudentClassJoinPreviewTest extends TestCase
     public function test_student_can_preview_a_matching_class_and_teacher_from_its_code(): void
     {
         $teacher = User::factory()->create(['role' => 'guru', 'name' => 'Ibu Guru Budi']);
-        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 1]);
+        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 3]);
         ClassRoom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Kelas Matematika 1 SD',
+            'name' => 'Kelas Matematika 3 SD',
             'code' => 'RM7A9K',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
         ]);
 
         $response = $this->actingAs($student)
             ->postJson(route('siswa.kelas.join.preview'), ['code' => 'rm7a9k']);
 
         $response->assertOk()
-            ->assertJsonPath('class.name', 'Kelas Matematika 1 SD')
+            ->assertJsonPath('class.name', 'Kelas Matematika 3 SD')
             ->assertJsonPath('class.teacher', 'Ibu Guru Budi')
             ->assertJsonPath('can_join', true)
             ->assertJsonPath('already_joined', false);
@@ -35,12 +35,12 @@ class StudentClassJoinPreviewTest extends TestCase
     public function test_student_cannot_preview_a_class_for_another_grade_as_joinable(): void
     {
         $teacher = User::factory()->create(['role' => 'guru']);
-        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 2]);
+        $student = User::factory()->create(['role' => 'siswa', 'kelas' => 4]);
         ClassRoom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Kelas 1 SD',
+            'name' => 'Kelas 3 SD',
             'code' => 'CLASS1',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
         ]);
 
         $response = $this->actingAs($student)
@@ -48,7 +48,7 @@ class StudentClassJoinPreviewTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('can_join', false)
-            ->assertJsonPath('message', 'Tingkat kelasmu (Kelas 2 SD) tidak sesuai dengan kelas ini.');
+            ->assertJsonPath('message', 'Tingkat kelasmu (Kelas 4 SD) tidak sesuai dengan kelas ini.');
     }
 
     public function test_student_gets_not_found_for_an_unknown_class_code(): void

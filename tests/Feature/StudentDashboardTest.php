@@ -33,23 +33,24 @@ class StudentDashboardTest extends TestCase
         $teacher = User::where('email', 'guru@robomath.id')->firstOrFail();
         $classRoom = ClassRoom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Kelas Satu',
+            'name' => 'Kelas Tiga',
             'code' => 'PAGE01',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
+            'is_active' => true,
         ]);
-        $topics = Topic::where('kelas_level', 1)->orderBy('order')->get();
+        $topics = Topic::where('kelas_level', 3)->orderBy('order')->get();
         $classRoom->topics()->sync($topics->modelKeys());
         $classRoom->students()->attach($student->id, ['joined_at' => now()]);
 
         $firstPage = $this->actingAs($student)->get(route('siswa.dashboard'));
 
         $firstPage->assertSee('Menampilkan 1–4 dari 5 modul')
-            ->assertDontSee('Dekomposisi (Decomposition)');
+            ->assertDontSee('Penyajian Data dalam Tabel');
 
         $secondPage = $this->get(route('siswa.dashboard', ['page' => 2]));
 
         $secondPage->assertSee('Menampilkan 5–5 dari 5 modul')
-            ->assertSee('Dekomposisi (Decomposition)')
-            ->assertDontSee('Urutan (Sequencing)');
+            ->assertSee('Penyajian Data dalam Tabel')
+            ->assertDontSee('Bilangan Cacah sampai 1.000');
     }
 }

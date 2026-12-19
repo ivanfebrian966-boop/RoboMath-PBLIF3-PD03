@@ -23,7 +23,7 @@ class RegisterController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:pengguna'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => ['required', 'in:guru,siswa'],
-            'kelas' => ['required_if:role,siswa', 'nullable', 'integer', 'min:1', 'max:6'],
+            'kelas' => ['required_if:role,siswa', 'nullable', 'integer', 'in:3'],
         ]);
 
         $user = User::create([
@@ -31,7 +31,7 @@ class RegisterController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'kelas' => $request->kelas,
+            'kelas' => $request->role === 'siswa' ? 3 : null,
         ]);
 
         Auth::login($user);

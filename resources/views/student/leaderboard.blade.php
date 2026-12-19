@@ -130,15 +130,14 @@
             
             <a href="{{ route('siswa.leaderboard', ['kelas' => 'all']) }}" 
                class="px-4 py-1.5 rounded-full text-xs font-black transition-all duration-200 {{ $kelasFilter === 'all' ? 'bg-[#001738] text-white shadow-xs' : 'bg-white border border-amber-200/80 text-slate-700 hover:border-amber-400 hover:text-amber-900' }}">
-                Semua kelas
+               Semua Siswa Kelas 3 SD
             </a>
-
-            @for($k = 1; $k <= 6; $k++)
+            @foreach([3] as $k)
             <a href="{{ route('siswa.leaderboard', ['kelas' => $k]) }}" 
                class="px-4 py-1.5 rounded-full text-xs font-black transition-all duration-200 {{ (string)$kelasFilter === (string)$k ? 'bg-[#001738] text-white shadow-xs' : 'bg-white border border-amber-200/80 text-slate-700 hover:border-amber-400 hover:text-amber-900' }}">
                 Kelas {{ $k }}
             </a>
-            @endfor
+            @endforeach
         </div>
 
         <!-- 5. TOP 3 PODIUM CARDS SESUAI MOCKUP -->

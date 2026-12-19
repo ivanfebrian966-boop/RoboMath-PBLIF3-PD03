@@ -89,11 +89,11 @@
                         class="rounded-full border border-amber-200 bg-[#FBF8F2] px-4 py-2 text-xs font-bold text-slate-800 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-100"
                     >
                         <option value="all" {{ $kelasFilter === 'all' ? 'selected' : '' }}>Semua Kelas</option>
-                        @for($kelas = 1; $kelas <= 6; $kelas++)
+                        @foreach([3] as $kelas)
                             <option value="{{ $kelas }}" {{ (string) $kelasFilter === (string) $kelas ? 'selected' : '' }}>
                                 Kelas {{ $kelas }} SD
                             </option>
-                        @endfor
+                        @endforeach
                     </select>
                 </form>
             </div>

@@ -22,7 +22,7 @@ class AdminDashboardTest extends TestCase
         foreach (range(1, 6) as $number) {
             User::factory()->create([
                 'role' => 'siswa',
-                'kelas' => $number < 6 ? 1 : 4,
+                'kelas' => 3,
                 'name' => "Siswa {$number}",
                 'total_score' => $number * 10,
             ]);
@@ -46,21 +46,21 @@ class AdminDashboardTest extends TestCase
     public function test_admin_dashboard_filters_students_and_shows_accuracy_by_grade(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $classOneStudent = User::factory()->create([
+        $firstStudent = User::factory()->create([
             'role' => 'siswa',
-            'kelas' => 1,
-            'name' => 'Siswa Kelas Satu',
+            'kelas' => 3,
+            'name' => 'Siswa Kelas Tiga A',
         ]);
-        $classFourStudent = User::factory()->create([
+        $secondStudent = User::factory()->create([
             'role' => 'siswa',
-            'kelas' => 4,
-            'name' => 'Siswa Kelas Empat',
+            'kelas' => 3,
+            'name' => 'Siswa Kelas Tiga B',
         ]);
         $topic = Topic::create([
             'title' => 'Topik Dashboard Admin',
             'slug' => 'topik-dashboard-admin',
             'description' => 'Topik untuk menguji laporan performa admin.',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'pola',
             'is_active' => true,
@@ -78,33 +78,30 @@ class AdminDashboardTest extends TestCase
             'review_status' => 'approved',
         ]);
         QuizAttempt::create([
-            'user_id' => $classOneStudent->id,
+            'user_id' => $firstStudent->id,
             'quiz_id' => $quiz->id,
             'answer' => '2',
             'is_correct' => true,
         ]);
         QuizAttempt::create([
-            'user_id' => $classOneStudent->id,
+            'user_id' => $firstStudent->id,
             'quiz_id' => $quiz->id,
             'answer' => '3',
             'is_correct' => false,
         ]);
         QuizAttempt::create([
-            'user_id' => $classFourStudent->id,
+            'user_id' => $secondStudent->id,
             'quiz_id' => $quiz->id,
             'answer' => '2',
             'is_correct' => true,
         ]);
 
         $this->actingAs($admin)
-            ->get(route('admin.dashboard', ['kelas' => 4]))
-            ->assertSee('Siswa Kelas Empat')
-            ->assertDontSee('Siswa Kelas Satu')
-            ->assertSee('Kelas 1 SD')
-            ->assertSee('1 siswa · 1 percobaan')
-            ->assertSee('Kelas 4 SD')
-            ->assertSee('50%')
-            ->assertSee('100%');
+            ->get(route('admin.dashboard', ['kelas' => 3]))
+            ->assertSee('Siswa Kelas Tiga A')
+            ->assertSee('Siswa Kelas Tiga B')
+            ->assertSee('Kelas 3 SD')
+            ->assertSee('67%');
     }
 
     public function test_student_cannot_access_admin_dashboard(): void

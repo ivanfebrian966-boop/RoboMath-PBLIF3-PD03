@@ -21,14 +21,14 @@ class LessonManagementController extends Controller
         }
 
         $lessons = $query->paginate(20);
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
 
         return view('admin.lessons.index', compact('lessons', 'topics', 'topicFilter'));
     }
 
     public function create()
     {
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
 
         return view('admin.lessons.create', compact('topics'));
     }
@@ -36,7 +36,7 @@ class LessonManagementController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'topic_id' => ['required', 'exists:topik,id'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
             'video_url' => ['nullable', 'url'],
@@ -56,7 +56,7 @@ class LessonManagementController extends Controller
 
     public function edit(Lesson $lesson)
     {
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
 
         return view('admin.lessons.edit', compact('lesson', 'topics'));
     }
@@ -64,7 +64,7 @@ class LessonManagementController extends Controller
     public function update(Request $request, Lesson $lesson)
     {
         $data = $request->validate([
-            'topic_id' => ['required', 'exists:topik,id'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
             'video_url' => ['nullable', 'url'],

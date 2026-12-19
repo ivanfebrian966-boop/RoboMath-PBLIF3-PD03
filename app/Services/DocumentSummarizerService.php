@@ -565,7 +565,7 @@ EOT;
 
         if (empty($summaryText) || ! $hasQuestionSection || str_contains($summaryText, 'koneksi ke otak AI RoboBot di server sedang mengalami antrean padat')) {
             throw new \UnexpectedValueException(
-                'AI tidak menghasilkan soal yang sesuai dengan isi dokumen. Silakan coba kembali atau gunakan instruksi yang lebih jelas.'
+                'AI belum berhasil menyusun soal yang valid dari dokumen ini. Silakan coba lagi atau periksa hasil ekstraksi teks dokumen.'
             );
         }
 

@@ -43,21 +43,21 @@ class SekolahSeeder extends Seeder
                 [
                     'teacher_id' => $guru->id,
                     'school_id' => $sdn1->id,
-                    'name' => 'Kelas 1A - Matematika',
-                    'kelas_level' => 1,
+                    'name' => 'Kelas 3A - Matematika',
+                    'kelas_level' => 3,
                     'is_active' => true,
                     'nilai_lulus' => 75,
                 ]
             );
 
-            $approvedTopicIds = Topic::where('kelas_level', 1)
+            $approvedTopicIds = Topic::where('kelas_level', 3)
                 ->where('is_active', true)
                 ->where('review_status', 'approved')
                 ->pluck('id');
             $kelas->topics()->syncWithoutDetaching($approvedTopicIds);
 
             $studentIds = User::where('role', 'siswa')
-                ->where('kelas', 1)
+                ->where('kelas', 3)
                 ->pluck('id');
             $kelas->students()->syncWithoutDetaching(
                 $studentIds->mapWithKeys(fn ($studentId) => [
@@ -67,10 +67,10 @@ class SekolahSeeder extends Seeder
 
             // Buat tugas contoh
             Tugas::updateOrCreate(
-                ['judul' => 'Latihan Penjumlahan 1-10'],
+                ['judul' => 'Latihan Bilangan Cacah Kelas 3'],
                 [
                     'class_room_id' => $kelas->id,
-                    'judul' => 'Latihan Penjumlahan 1-10',
+                    'judul' => 'Latihan Bilangan Cacah Kelas 3',
                     'tenggat_waktu' => Carbon::now()->addDays(7),
                     'nilai_lulus' => 70,
                 ]

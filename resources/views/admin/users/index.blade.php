@@ -407,9 +407,9 @@
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kelas SD</label>
                     <select name="kelas"
                             class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
-                        @for($i = 1; $i <= 6; $i++)
+                        @foreach([3] as $i)
                             <option value="{{ $i }}">Kelas {{ $i }} SD</option>
-                        @endfor
+                        @endforeach
                     </select>
                 </div>
 
@@ -479,9 +479,9 @@
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kelas SD</label>
                     <select name="kelas" x-model="editUser.kelas"
                             class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
-                        @for($i = 1; $i <= 6; $i++)
+                        @foreach([3] as $i)
                             <option value="{{ $i }}">Kelas {{ $i }} SD</option>
-                        @endfor
+                        @endforeach
                     </select>
                 </div>
 

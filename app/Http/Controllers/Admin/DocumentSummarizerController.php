@@ -70,6 +70,11 @@ class DocumentSummarizerController extends Controller
      */
     public function summarize(Request $request): JsonResponse
     {
+        $maxExecutionTime = (int) ini_get('max_execution_time');
+        if ($maxExecutionTime > 0 && $maxExecutionTime < 240) {
+            set_time_limit(240);
+        }
+
         $documentRules = [
             'nullable',
             'file',
@@ -90,7 +95,7 @@ class DocumentSummarizerController extends Controller
             'summary_style' => 'nullable|string|max:50',
             'summary_length' => 'nullable|string|max:50',
             'focus_topic' => 'nullable|string|max:255',
-            'kelas_level' => ['nullable', 'integer', 'between:1,6'],
+            'kelas_level' => ['nullable', 'integer', 'in:3'],
             'topic_category' => ['nullable', 'in:urutan,percabangan,pengulangan,pola,dekomposisi'],
             'points' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
@@ -284,8 +289,8 @@ class DocumentSummarizerController extends Controller
                     'description' => $description,
                     'icon' => '📘',
                     'color' => '#2563EB',
-                    'kelas_level' => (int) $request->input('kelas_level', 1),
-                    'order' => (int) Topic::where('kelas_level', $request->input('kelas_level', 1))->max('order') + 1,
+                    'kelas_level' => 3,
+                    'order' => (int) Topic::where('kelas_level', 3)->max('order') + 1,
                     'category' => $request->input('topic_category', 'dekomposisi'),
                     'is_active' => false,
                     'review_status' => 'pending',
@@ -469,7 +474,7 @@ class DocumentSummarizerController extends Controller
     public function publishToStudents(Request $request): JsonResponse
     {
         $request->validate([
-            'topic_id' => ['required', 'exists:topik,id'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
             'summary_id' => ['nullable', 'exists:dokumen,id'],
             'markdown' => ['required', 'string', 'min:20'],
             'difficulty' => ['nullable', 'in:mudah,sedang,sulit'],

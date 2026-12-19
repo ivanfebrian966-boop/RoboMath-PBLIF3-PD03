@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AiRecommendation;
 use App\Models\Lesson;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Services\AiReviewQueue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AiReviewQueue $reviewQueue): View
     {
         $user = Auth::user();
 
@@ -28,8 +28,8 @@ class DashboardController extends Controller
         $totalAttempts = QuizAttempt::count();
         $correctAttempts = QuizAttempt::where('is_correct', true)->count();
         $overallAccuracy = $totalAttempts > 0 ? round(($correctAttempts / $totalAttempts) * 100) : 0;
-        $pendingAiRecommendations = AiRecommendation::where('status', 'pending')->count() + Quiz::where('review_status', 'pending')->count();
-        $kelasOptions = ['all', '1', '2', '3', '4', '5', '6'];
+        $pendingAiRecommendations = $reviewQueue->pendingCount();
+        $kelasOptions = ['all', '3'];
         $validated = $request->validate([
             'kelas' => ['sometimes', Rule::in($kelasOptions)],
         ]);
@@ -37,6 +37,7 @@ class DashboardController extends Controller
 
         $studentsQuery = User::query()
             ->where('role', 'siswa')
+            ->where('kelas', 3)
             ->where('is_active', true)
             ->withCount([
                 'quizAttempts',
@@ -67,6 +68,7 @@ class DashboardController extends Controller
             ->leftJoin('percobaan_soal as attempts', 'attempts.user_id', '=', 'students.id')
             ->where('students.role', 'siswa')
             ->where('students.is_active', true)
+            ->where('students.kelas', 3)
             ->whereNotNull('students.kelas')
             ->selectRaw('
                 students.kelas as kelas,

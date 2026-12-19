@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AiRecommendation;
 use App\Models\Quiz;
 use App\Models\Topic;
+use App\Services\AiReviewQueue;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,14 +14,14 @@ use Illuminate\Support\Facades\Auth;
 
 class AiRecommendationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AiReviewQueue $reviewQueue): View
     {
         $topicSearch = $request->query('q');
         if (! is_string($topicSearch)) {
             $topicSearch = '';
         }
-        $pendingTopicsQuery = Topic::with('documentSummary')
-            ->where('review_status', 'pending')
+        $pendingTopicsQuery = $reviewQueue->pendingTopics()
+            ->with('documentSummary')
             ->when($topicSearch, fn ($query, $search) => $query
                 ->where('title', 'like', "%{$search}%"));
         $pendingTopics = $pendingTopicsQuery
@@ -28,20 +29,20 @@ class AiRecommendationController extends Controller
             ->orderBy('title')
             ->paginate(6)
             ->withQueryString();
-        $pendingTopicsCount = Topic::where('review_status', 'pending')->count();
+        $pendingTopicsCount = $reviewQueue->pendingTopics()->count();
 
-        $reviewableQuizzes = Quiz::query()->whereHas('topic', fn ($query) => $query
-            ->where('review_status', 'approved')
-            ->where('is_active', true));
+        $reviewableQuizzes = $reviewQueue->reviewableQuizzes();
         $pendingQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'pending')->count();
         $approvedQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'approved')->count();
 
         $pendingQuizzesByTopic = Quiz::where('review_status', 'pending')
+            ->whereHas('topic', fn ($query) => $query->where('kelas_level', 3))
             ->selectRaw('topic_id, count(*) as count')
             ->groupBy('topic_id')
             ->pluck('count', 'topic_id');
 
-        $quizStatsByTopic = Quiz::selectRaw('topic_id, review_status, count(*) as count')
+        $quizStatsByTopic = Quiz::whereHas('topic', fn ($query) => $query->where('kelas_level', 3))
+            ->selectRaw('topic_id, review_status, count(*) as count')
             ->groupBy('topic_id', 'review_status')
             ->get()
             ->groupBy('topic_id')
@@ -64,7 +65,7 @@ class AiRecommendationController extends Controller
 
     public function showTopicQuestions(Topic $topic, Request $request): View|RedirectResponse
     {
-        if ($topic->review_status !== 'approved' || ! $topic->is_active) {
+        if ($topic->kelas_level !== 3 || $topic->review_status !== 'approved' || ! $topic->is_active) {
             return redirect()->route('admin.ai-recommendations.index')
                 ->withErrors(['topic' => 'Setujui topik terlebih dahulu untuk meninjau soal di dalamnya.']);
         }
@@ -111,7 +112,7 @@ class AiRecommendationController extends Controller
      */
     public function approveQuiz(Quiz $quiz, Request $request)
     {
-        if ($quiz->topic->review_status !== 'approved' || ! $quiz->topic->is_active) {
+        if ($quiz->topic->kelas_level !== 3 || $quiz->topic->review_status !== 'approved' || ! $quiz->topic->is_active) {
             return back()->withErrors([
                 'topic' => 'Setujui topik terlebih dahulu sebelum menerbitkan soal.',
             ]);
@@ -159,7 +160,7 @@ class AiRecommendationController extends Controller
      */
     public function approveTopicQuizzes(Topic $topic, Request $request)
     {
-        if ($topic->review_status !== 'approved' || ! $topic->is_active) {
+        if ($topic->kelas_level !== 3 || $topic->review_status !== 'approved' || ! $topic->is_active) {
             return back()->withErrors([
                 'topic' => 'Setujui topik terlebih dahulu sebelum menerbitkan soal.',
             ]);
@@ -197,6 +198,10 @@ class AiRecommendationController extends Controller
 
     public function approveTopic(Topic $topic): RedirectResponse
     {
+        if ($topic->kelas_level !== 3) {
+            return back()->withErrors(['topic' => 'Hanya topik Kelas 3 SD yang dapat disetujui.']);
+        }
+
         $topic->update([
             'is_active' => true,
             'review_status' => 'approved',

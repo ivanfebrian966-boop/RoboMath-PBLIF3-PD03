@@ -31,6 +31,7 @@ class TeacherDashboardController extends Controller
         $topics = Topic::query()
             ->where('is_active', true)
             ->where('review_status', 'approved')
+            ->where('kelas_level', 3)
             ->whereHas('quizzes', fn ($query) => $query
                 ->where('is_active', true)
                 ->where('review_status', 'approved')
@@ -50,7 +51,8 @@ class TeacherDashboardController extends Controller
             ->where('type', 'pilihan_ganda')
             ->whereHas('topic', fn ($query) => $query
                 ->where('is_active', true)
-                ->where('review_status', 'approved'));
+                ->where('review_status', 'approved')
+                ->where('kelas_level', 3));
 
         $filteredQuizzesQuery = (clone $approvedQuizzesQuery)
             ->when($topicFilter, fn ($query) => $query->where('topic_id', $topicFilter))
@@ -322,7 +324,7 @@ class TeacherDashboardController extends Controller
     private function reportData(Request $request): array
     {
         $kelasFilter = $request->query('kelas', 'all');
-        if (! is_string($kelasFilter) || ! in_array($kelasFilter, ['all', '1', '2', '3', '4', '5', '6'], true)) {
+        if (! is_string($kelasFilter) || ! in_array($kelasFilter, ['all', '3'], true)) {
             abort(404);
         }
 
@@ -330,6 +332,7 @@ class TeacherDashboardController extends Controller
         $students = User::query()
             ->where('role', 'siswa')
             ->where('is_active', true)
+            ->where('kelas', 3)
             ->when($user->isGuru(), fn ($query) => $query->whereHas(
                 'classRooms',
                 fn ($classRooms) => $classRooms->where('kelas.teacher_id', $user->id)

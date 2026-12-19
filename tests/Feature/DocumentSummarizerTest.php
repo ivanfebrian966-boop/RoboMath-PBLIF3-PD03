@@ -95,14 +95,14 @@ class DocumentSummarizerTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertJsonPath(
                 'message',
-                'AI tidak menghasilkan soal yang sesuai dengan isi dokumen. Silakan coba kembali atau gunakan instruksi yang lebih jelas.'
+                'AI belum berhasil menyusun soal yang valid dari dokumen ini. Silakan coba lagi atau periksa hasil ekstraksi teks dokumen.'
             );
         $this->assertDatabaseCount('soal', 0);
         $this->assertDatabaseHas('dokumen', [
             'user_id' => $admin->id,
             'title' => 'Materi Pecahan',
             'status' => 'gagal',
-            'error_message' => 'AI tidak menghasilkan soal yang sesuai dengan isi dokumen. Silakan coba kembali atau gunakan instruksi yang lebih jelas.',
+            'error_message' => 'AI belum berhasil menyusun soal yang valid dari dokumen ini. Silakan coba lagi atau periksa hasil ekstraksi teks dokumen.',
         ]);
     }
 
@@ -113,14 +113,14 @@ class DocumentSummarizerTest extends TestCase
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'direct_text' => 'Pecahan merupakan bagian dari keseluruhan. Pembilang menunjukkan jumlah bagian yang diambil. Penyebut menunjukkan jumlah seluruh bagian yang sama besar. Contohnya satu per dua.',
-            'custom_title' => 'Konsep Pecahan',
-            'kelas_level' => 4,
+            'custom_title' => 'Bilangan Cacah Kelas 3',
+            'kelas_level' => 3,
             'topic_category' => 'pola',
         ]);
 
         $response->assertOk();
         $response->assertJsonPath('status', 'selesai');
-        $response->assertJsonPath('topic_title', 'Konsep Pecahan');
+        $response->assertJsonPath('topic_title', 'Bilangan Cacah Kelas 3');
         $quizCount = $response->json('quiz_count');
         $this->assertGreaterThan(0, $quizCount);
 
@@ -131,7 +131,7 @@ class DocumentSummarizerTest extends TestCase
         $this->assertGreaterThan(0, $summary->chunks()->count());
         $this->assertSame('pending', $topic->review_status);
         $this->assertFalse($topic->is_active);
-        $this->assertSame(4, $topic->kelas_level);
+        $this->assertSame(3, $topic->kelas_level);
         $this->assertSame($quizCount, $topic->quizzes()->count());
         $this->assertSame($quizCount, $topic->quizzes()->where('review_status', 'pending')->count());
         $this->assertSame(0, $topic->quizzes()->where('is_active', true)->count());
@@ -203,10 +203,10 @@ class DocumentSummarizerTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $topic = Topic::create([
-            'title' => 'Topik Tinjauan',
+            'title' => 'Topik Tinjauan Kelas 3',
             'slug' => 'topik-tinjauan',
             'description' => 'Topik untuk menguji proses persetujuan.',
-            'kelas_level' => 2,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'pola',
             'is_active' => false,
@@ -393,12 +393,12 @@ class DocumentSummarizerTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $topic = Topic::create([
-            'title' => 'Operasi Hitung',
-            'slug' => 'operasi-hitung',
+            'title' => 'Bilangan Cacah sampai 1.000',
+            'slug' => 'bilangan-cacah-test',
             'description' => 'Belajar operasi hitung dasar',
             'icon' => '➕',
             'color' => '#6366F1',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'urutan',
             'is_active' => true,
@@ -437,16 +437,39 @@ MD;
         ]);
     }
 
+    public function test_admin_cannot_publish_quizzes_to_a_topic_outside_grade_three(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $topic = Topic::create([
+            'title' => 'Topik Kelas Lama',
+            'slug' => 'topik-kelas-lama',
+            'description' => 'Topik lama yang tidak boleh menerima soal.',
+            'kelas_level' => 4,
+            'order' => 1,
+            'category' => 'pola',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.publish-to-students'), [
+            'topic_id' => $topic->id,
+            'markdown' => "### Soal 1\nBerapa hasil 5 + 3?\n> **Kunci Jawaban:** 8",
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('topic_id');
+        $this->assertDatabaseCount('soal', 0);
+    }
+
     public function test_admin_reuses_pending_quizzes_generated_from_the_document_when_submitting_to_review(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $summary = DocumentSummary::create([
             'user_id' => $admin->id,
-            'title' => 'Materi Pecahan',
-            'original_filename' => 'pecahan.docx',
+            'title' => 'Materi Penyajian Data',
+            'original_filename' => 'penyajian-data.docx',
             'file_type' => 'docx',
             'file_size' => 500,
-            'summary' => 'Ringkasan materi pecahan untuk menguji pengajuan soal.',
+            'summary' => 'Ringkasan materi penyajian data dalam tabel.',
             'summary_style' => 'kuis_latihan',
             'summary_length' => '5_soal',
             'word_count_original' => 50,
@@ -455,24 +478,24 @@ MD;
         ]);
         $generatedTopic = Topic::create([
             'document_summary_id' => $summary->id,
-            'title' => 'Materi Pecahan',
-            'slug' => 'materi-pecahan-dari-dokumen',
+            'title' => 'Materi Penyajian Data',
+            'slug' => 'materi-penyajian-data-dari-dokumen',
             'description' => 'Topik sementara dari dokumen.',
             'icon' => '📘',
             'color' => '#2563EB',
-            'kelas_level' => 4,
+            'kelas_level' => 3,
             'order' => 1,
             'category' => 'pola',
             'is_active' => false,
             'review_status' => 'pending',
         ]);
         $targetTopic = Topic::create([
-            'title' => 'Pecahan Kelas 4',
-            'slug' => 'pecahan-kelas-4',
-            'description' => 'Topik pecahan aktif.',
+            'title' => 'Penyajian Data dalam Tabel',
+            'slug' => 'penyajian-data-dalam-tabel-test',
+            'description' => 'Menyajikan data dalam bentuk tabel.',
             'icon' => '➗',
             'color' => '#10B981',
-            'kelas_level' => 4,
+            'kelas_level' => 3,
             'order' => 2,
             'category' => 'pola',
             'is_active' => true,
@@ -491,13 +514,13 @@ MD;
             'review_status' => 'pending',
         ]);
         $markdown = <<<'MD'
-## Paket Soal Pecahan
+## Paket Soal Penyajian Data
 
 ### Soal 1
-Jelaskan arti satu per dua dengan bahasamu sendiri.
+Sebutkan informasi yang dapat dibaca dari sebuah tabel data sederhana.
 
-> **Kunci Jawaban:** Satu dari dua bagian yang sama besar.
-> **Pembahasan:** Satu per dua menunjukkan satu bagian dari keseluruhan yang dibagi dua sama besar.
+> **Kunci Jawaban:** Tabel menunjukkan kategori dan jumlah setiap kategori.
+> **Pembahasan:** Data pada tabel membantu kita membandingkan banyaknya setiap kategori.
 MD;
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.publish-to-students'), [
@@ -514,7 +537,7 @@ MD;
             ->assertJson([
                 'success' => true,
                 'count' => 1,
-                'topic' => 'Pecahan Kelas 4',
+                'topic' => 'Penyajian Data dalam Tabel',
             ]);
         $this->assertDatabaseCount('soal', 1);
         $this->assertDatabaseHas('soal', [
@@ -540,7 +563,7 @@ MD;
             'description' => 'Materi jadwal presentasi',
             'icon' => '📅',
             'color' => '#8B5CF6',
-            'kelas_level' => 2,
+            'kelas_level' => 3,
             'order' => 2,
             'category' => 'pola',
             'is_active' => true,
@@ -676,14 +699,14 @@ MD;
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $topic = Topic::create([
-            'title' => 'Pengukuran Sudut',
-            'slug' => 'pengukuran-sudut',
-            'description' => 'Materi sudut',
+            'title' => 'Unsur-Unsur Bangun Datar',
+            'slug' => 'unsur-unsur-bangun-datar-test',
+            'description' => 'Materi sisi dan sudut bangun datar.',
             'icon' => '📐',
             'color' => '#10B981',
-            'kelas_level' => 4,
+            'kelas_level' => 3,
             'order' => 1,
-            'category' => 'dekomposisi',
+            'category' => 'percabangan',
             'is_active' => true,
         ]);
 
@@ -725,7 +748,7 @@ MD;
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'document_file' => $file,
-            'custom_title' => 'Modul Ajar Kelas 4',
+            'custom_title' => 'Modul Ajar Kelas 3',
         ]);
 
         $response->assertOk()
