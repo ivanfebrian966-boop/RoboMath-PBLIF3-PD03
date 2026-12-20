@@ -13,30 +13,47 @@ class MisiSeeder extends Seeder
     {
         $missions = [
             [
-                'judul' => 'Mulai Belajar',
-                'deskripsi' => 'Selesaikan satu latihan soal hari ini.',
+                'legacy_judul' => 'Mulai Belajar',
+                'judul' => 'Pemanasan Bilangan',
+                'deskripsi' => 'Selesaikan satu materi tentang bilangan cacah.',
                 'poin' => 10,
                 'is_active' => true,
             ],
             [
-                'judul' => 'Rajin Berlatih',
-                'deskripsi' => 'Jawab lima soal dengan benar.',
+                'legacy_judul' => 'Rajin Berlatih',
+                'judul' => 'Latihan 5 Soal',
+                'deskripsi' => 'Jawab lima soal matematika dengan benar.',
                 'poin' => 25,
                 'is_active' => true,
             ],
             [
-                'judul' => 'Penjelajah Topik',
-                'deskripsi' => 'Selesaikan latihan dari tiga topik berbeda.',
+                'legacy_judul' => 'Penjelajah Topik',
+                'judul' => 'Jelajah 3 Bab',
+                'deskripsi' => 'Kerjakan latihan dari tiga bab matematika yang berbeda.',
                 'poin' => 30,
                 'is_active' => true,
             ],
         ];
 
         foreach ($missions as $mission) {
-            $misiModel = Misi::updateOrCreate(
-                ['judul' => $mission['judul']],
-                $mission
-            );
+            $legacyTitle = $mission['legacy_judul'];
+            unset($mission['legacy_judul']);
+
+            $misiModel = Misi::query()->where('judul', $legacyTitle)->first()
+                ?? Misi::query()->where('judul', $mission['judul'])->first()
+                ?? new Misi;
+            $misiModel->fill($mission)->save();
+
+            MisiPengguna::query()
+                ->where(function ($query) use ($legacyTitle, $misiModel): void {
+                    $query->where('misi_id', $misiModel->id)
+                        ->orWhere('judul', $legacyTitle);
+                })
+                ->update([
+                    'misi_id' => $misiModel->id,
+                    'judul' => $mission['judul'],
+                    'deskripsi' => $mission['deskripsi'],
+                ]);
 
             $students = User::where('role', 'siswa')->get();
             foreach ($students as $student) {

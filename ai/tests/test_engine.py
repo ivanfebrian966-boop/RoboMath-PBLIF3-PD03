@@ -487,7 +487,7 @@ class PipelineTests(unittest.TestCase):
             any(question["answer"] == "7" for question in result["questions"])
         )
 
-    def test_does_not_generate_questions_when_material_is_not_matched(self) -> None:
+    def test_generates_source_grounded_drafts_for_unmatched_math_material(self) -> None:
         material = (
             "Bilangan kompleks adalah bilangan yang memiliki bagian real dan imajiner. "
             "Bentuk umum bilangan kompleks adalah a + bi, dengan i sebagai akar kuadrat dari -1."
@@ -496,12 +496,54 @@ class PipelineTests(unittest.TestCase):
         result = analyze_document(
             data=material.encode("utf-8"),
             filename="bilangan-kompleks.txt",
+            question_count=5,
             use_history=False,
         )
 
         self.assertFalse(result["detected"]["material_matched"])
-        self.assertEqual(result["questions"], [])
-        self.assertIn("soal tidak dibuat", result["warnings"][0])
+        self.assertEqual(len(result["questions"]), 5)
+        self.assertTrue(all(question["needs_review"] for question in result["questions"]))
+        self.assertTrue(
+            all(
+                len(question["options"]) == 4
+                and question["answer"] in question["options"]
+                for question in result["questions"]
+            )
+        )
+        self.assertTrue(
+            all(
+                question["answer"].lower() in question["source"].lower()
+                for question in result["questions"]
+            )
+        )
+        self.assertNotIn(
+            "pilihan lain",
+            " ".join(
+                option
+                for question in result["questions"]
+                for option in question["options"]
+            ).lower(),
+        )
+        self.assertIn(
+            "perlu ditinjau guru",
+            " ".join(result["warnings"]).lower(),
+        )
+
+    def test_limits_unmatched_drafts_when_document_has_too_few_source_terms(self) -> None:
+        result = analyze_document(
+            data=("Bilangan kompleks merupakan konsep. " * 3).encode(),
+            filename="bilangan-kompleks.txt",
+            question_count=3,
+            assume_math=True,
+            use_history=False,
+        )
+
+        self.assertFalse(result["detected"]["material_matched"])
+        self.assertEqual(len(result["questions"]), 2)
+        self.assertTrue(all(question["needs_review"] for question in result["questions"]))
+        self.assertTrue(
+            any("hanya 2 dari 3 soal" in warning.lower() for warning in result["warnings"])
+        )
 
     def test_respects_requested_question_count(self) -> None:
         result = analyze_document(

@@ -1,6 +1,6 @@
 <div
     x-data="{
-        open: {{ $errors->has('code') || session()->has('info') ? 'true' : 'false' }},
+        open: {{ $errors->has('code') ? 'true' : 'false' }},
         code: @js(old('code', '')).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).split(''),
         classPreview: null,
         previewStatus: 'idle',
@@ -106,9 +106,9 @@
         <section
             x-show="open"
             x-transition
-            class="relative my-auto w-full max-w-xl overflow-hidden rounded-[28px] border-2 border-[#FFE5A3] bg-white shadow-2xl sm:rounded-[36px]"
+            class="relative my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-md overflow-y-auto rounded-[24px] border-2 border-[#FFE5A3] bg-white shadow-2xl sm:max-h-[calc(100vh-2.5rem)] sm:rounded-[28px]"
         >
-            <header class="relative bg-[#D9F5E9] px-5 pb-5 pt-5 sm:px-7 sm:pb-6 sm:pt-6">
+            <header class="relative bg-[#D9F5E9] px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[#00815F] text-white sm:h-14 sm:w-14">
                         <svg class="h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -134,14 +134,7 @@
                 </p>
             </header>
 
-            <div class="space-y-4 px-5 py-5 sm:space-y-4 sm:px-7 sm:py-6">
-                @if(session('info'))
-                    <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-bold text-amber-900" role="status">
-                        <span class="text-base" aria-hidden="true">!</span>
-                        <span>{{ session('info') }}</span>
-                    </div>
-                @endif
-
+            <div class="space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5">
                 <form action="{{ route('siswa.kelas.join.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <input type="hidden" name="code" :value="code.join('')">

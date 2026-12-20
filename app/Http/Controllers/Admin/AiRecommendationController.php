@@ -10,6 +10,7 @@ use App\Services\AiReviewQueue;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
 class AiRecommendationController extends Controller
@@ -20,28 +21,116 @@ class AiRecommendationController extends Controller
         if (! is_string($topicSearch)) {
             $topicSearch = '';
         }
+        $requestedQueueFilter = $request->query('filter', 'all');
+        $queueFilter = match ($requestedQueueFilter) {
+            'pending', 'new_topics', 'pending_quizzes' => 'pending',
+            'history' => 'history',
+            default => 'all',
+        };
+        $gradeLevel = (int) config('curriculum.grade_level', 3);
+        $classOptions = [$gradeLevel];
+        $classFilter = $request->query('kelas', 'all');
+        if (! is_string($classFilter) || ($classFilter !== 'all' && $classFilter !== (string) $gradeLevel)) {
+            $classFilter = 'all';
+        }
+
         $pendingTopicsQuery = $reviewQueue->pendingTopics()
             ->with('documentSummary')
+            ->when($classFilter !== 'all', fn ($query) => $query->where('kelas_level', (int) $classFilter))
             ->when($topicSearch, fn ($query, $search) => $query
                 ->where('title', 'like', "%{$search}%"));
-        $pendingTopics = $pendingTopicsQuery
-            ->orderBy('kelas_level')
-            ->orderBy('title')
-            ->paginate(6)
-            ->withQueryString();
         $pendingTopicsCount = $reviewQueue->pendingTopics()->count();
+        $matchingPendingTopicsCount = (clone $pendingTopicsQuery)->count();
 
         $reviewableQuizzes = $reviewQueue->reviewableQuizzes();
         $pendingQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'pending')->count();
         $approvedQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'approved')->count();
+        $rejectedQuizzesCount = (clone $reviewableQuizzes)->where('review_status', 'rejected')->count();
+        $reviewableQuizTopicsQuery = Topic::query()
+            ->where('kelas_level', $gradeLevel)
+            ->where('review_status', 'approved')
+            ->where('is_active', true)
+            ->when($classFilter !== 'all', fn ($query) => $query->where('kelas_level', (int) $classFilter))
+            ->when($topicSearch, fn ($query, $search) => $query
+                ->where('title', 'like', "%{$search}%"))
+            ->whereHas('quizzes')
+            ->select(['id', 'title', 'kelas_level', 'category'])
+            ->withCount(['quizzes as pending_quizzes_count' => fn ($query) => $query->where('review_status', 'pending')]);
+        $reviewableQuizTopicsCount = (clone $reviewableQuizTopicsQuery)->count();
+        $pendingQuizTopicsQuery = (clone $reviewableQuizTopicsQuery)
+            ->whereHas('quizzes', fn ($query) => $query->where('review_status', 'pending'));
+        $pendingQuizTopicsCount = (clone $pendingQuizTopicsQuery)->count();
+        $reviewHistoryTopicsQuery = (clone $reviewableQuizTopicsQuery)
+            ->whereHas('quizzes', fn ($query) => $query->whereIn('review_status', ['approved', 'rejected']))
+            ->whereDoesntHave('quizzes', fn ($query) => $query->where('review_status', 'pending'));
+        $reviewHistoryTopicsCount = (clone $reviewHistoryTopicsQuery)->count();
 
-        $pendingQuizzesByTopic = Quiz::where('review_status', 'pending')
-            ->whereHas('topic', fn ($query) => $query->where('kelas_level', 3))
-            ->selectRaw('topic_id, count(*) as count')
-            ->groupBy('topic_id')
-            ->pluck('count', 'topic_id');
+        $queueCounts = [
+            'all' => $matchingPendingTopicsCount + $reviewableQuizTopicsCount,
+            'pending' => $matchingPendingTopicsCount + $pendingQuizTopicsCount,
+            'history' => $reviewHistoryTopicsCount,
+        ];
 
-        $quizStatsByTopic = Quiz::whereHas('topic', fn ($query) => $query->where('kelas_level', 3))
+        $perPage = 5;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $offset = ($page - 1) * $perPage;
+        $pendingTopicsOnPage = collect();
+        $pendingQuizTopicsOnPage = collect();
+
+        $includesPendingTopics = in_array($queueFilter, ['all', 'pending'], true);
+        if ($includesPendingTopics) {
+            $topicsRemaining = max(0, $matchingPendingTopicsCount - $offset);
+            $topicsLimit = min($perPage, $topicsRemaining);
+
+            if ($topicsLimit > 0) {
+                $pendingTopicsOnPage = (clone $pendingTopicsQuery)
+                    ->orderBy('kelas_level')
+                    ->orderBy('title')
+                    ->offset($offset)
+                    ->limit($topicsLimit)
+                    ->get();
+                $pendingTopicsOnPage->each(fn (Topic $topic) => $topic->setAttribute('queue_type', 'new_topic'));
+            }
+        }
+
+        $quizTopicsQuery = match ($queueFilter) {
+            'pending' => $pendingQuizTopicsQuery,
+            'history' => $reviewHistoryTopicsQuery,
+            default => $reviewableQuizTopicsQuery,
+        };
+        $quizOffset = $includesPendingTopics
+            ? max(0, $offset - $matchingPendingTopicsCount)
+            : $offset;
+        $quizLimit = $includesPendingTopics
+            ? $perPage - $pendingTopicsOnPage->count()
+            : $perPage;
+
+        if ($quizLimit > 0) {
+            $pendingQuizTopicsOnPage = (clone $quizTopicsQuery)
+                ->orderBy('title')
+                ->offset($quizOffset)
+                ->limit($quizLimit)
+                ->get();
+            $pendingQuizTopicsOnPage->each(fn (Topic $topic) => $topic->setAttribute(
+                'queue_type',
+                $topic->pending_quizzes_count > 0 ? 'pending_quizzes' : 'reviewed_quizzes'
+            ));
+        }
+
+        $queueItems = $pendingTopicsOnPage->concat($pendingQuizTopicsOnPage)->values();
+        $queueTopicIds = $queueItems->pluck('id')->unique()->values();
+        $queueItems = new LengthAwarePaginator(
+            $queueItems,
+            $queueCounts[$queueFilter],
+            $perPage,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'query' => $request->query(),
+            ]
+        );
+
+        $quizStatsByTopic = Quiz::whereIn('topic_id', $queueTopicIds)
             ->selectRaw('topic_id, review_status, count(*) as count')
             ->groupBy('topic_id', 'review_status')
             ->get()
@@ -53,13 +142,17 @@ class AiRecommendationController extends Controller
             ]);
 
         return view('admin.ai-recommendations.index', compact(
-            'pendingTopics',
+            'queueItems',
+            'queueFilter',
+            'queueCounts',
             'pendingTopicsCount',
             'topicSearch',
             'pendingQuizzesCount',
             'approvedQuizzesCount',
-            'pendingQuizzesByTopic',
-            'quizStatsByTopic'
+            'rejectedQuizzesCount',
+            'quizStatsByTopic',
+            'classFilter',
+            'classOptions'
         ));
     }
 
@@ -91,7 +184,7 @@ class AiRecommendationController extends Controller
         $quizzes = $topic->quizzes()
             ->when($statusFilter !== 'all', fn ($query) => $query->where('review_status', $statusFilter))
             ->orderBy('id')
-            ->paginate(4)
+            ->paginate(6)
             ->withQueryString();
 
         return view('admin.ai-recommendations.topic-questions', compact(
@@ -140,8 +233,10 @@ class AiRecommendationController extends Controller
      */
     public function rejectQuiz(Quiz $quiz, Request $request)
     {
-        $request->validate([
-            'admin_notes' => ['nullable', 'string', 'max:500'],
+        $validated = $request->validate([
+            'admin_notes' => ['required', 'string', 'max:500'],
+        ], [
+            'admin_notes.required' => 'Alasan penolakan wajib diisi.',
         ]);
 
         $quiz->update([
@@ -149,10 +244,12 @@ class AiRecommendationController extends Controller
             'review_status' => 'rejected',
             'reviewed_by' => Auth::id(),
             'reviewed_at' => now(),
-            'admin_notes' => $request->admin_notes ?: 'Ditolak oleh pengajar.',
+            'admin_notes' => $validated['admin_notes'],
         ]);
 
-        return back()->with('success', 'Butir soal AI ditolak dan tidak dikirimkan ke siswa. ❌');
+        return redirect()
+            ->route('admin.ai-recommendations.topics.show', ['topic' => $quiz->topic_id, 'status' => 'rejected'])
+            ->with('success', 'Butir soal AI ditolak dan tidak dikirimkan ke siswa. ❌');
     }
 
     /**
@@ -183,6 +280,12 @@ class AiRecommendationController extends Controller
      */
     public function rejectTopicQuizzes(Topic $topic, Request $request)
     {
+        $validated = $request->validate([
+            'admin_notes' => ['required', 'string', 'max:500'],
+        ], [
+            'admin_notes.required' => 'Alasan penolakan wajib diisi.',
+        ]);
+
         $count = Quiz::where('topic_id', $topic->id)
             ->where('review_status', 'pending')
             ->update([
@@ -190,10 +293,12 @@ class AiRecommendationController extends Controller
                 'review_status' => 'rejected',
                 'reviewed_by' => Auth::id(),
                 'reviewed_at' => now(),
-                'admin_notes' => $request->input('admin_notes', 'Ditolak massal per topik oleh pengajar.'),
+                'admin_notes' => $validated['admin_notes'],
             ]);
 
-        return back()->with('success', "Seluruh ({$count}) butir soal pending pada topik \"{$topic->title}\" telah ditolak. ❌");
+        return redirect()
+            ->route('admin.ai-recommendations.topics.show', ['topic' => $topic, 'status' => 'rejected'])
+            ->with('success', "Seluruh ({$count}) butir soal pending pada topik \"{$topic->title}\" telah ditolak. ❌");
     }
 
     public function approveTopic(Topic $topic): RedirectResponse

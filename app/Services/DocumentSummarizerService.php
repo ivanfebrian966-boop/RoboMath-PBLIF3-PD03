@@ -356,12 +356,9 @@ class DocumentSummarizerService
     ): array {
         $text = trim($text);
         $hasVisionInput = ! empty($rawBase64) && ! empty($mimeType);
-        $fileExtension = strtolower(pathinfo((string) $originalFilename, PATHINFO_EXTENSION));
         $usesPythonQuizGenerator = config('services.ai.quiz_generator') === 'python'
             || config('services.ai.provider') === 'python';
-        $canDelegateToPython = $usesPythonQuizGenerator
-            && ! empty($filePath)
-            && in_array($fileExtension, ['pdf', 'docx', 'txt'], true);
+        $canDelegateToPython = $usesPythonQuizGenerator;
 
         if (empty($text) && ! $hasVisionInput && ! $canDelegateToPython) {
             return [
@@ -634,16 +631,15 @@ EOT;
 
             $detected = is_array($result['detected'] ?? null) ? $result['detected'] : [];
             if (($detected['material_matched'] ?? true) === false) {
-                $message = 'Materi pada dokumen belum cocok dengan dataset yang didukung. Soal tidak dibuat agar tetap sesuai dengan sumber.';
-
-                return [
-                    'summary' => "## Materi Belum Didukung\n\n{$message}",
-                    'key_points' => [$message],
-                    'provider' => 'python',
-                    'tokens_used' => 0,
-                    'word_count' => str_word_count($message),
-                    'rejected' => true,
-                ];
+                $warnings = is_array($result['warnings'] ?? null) ? $result['warnings'] : [];
+                $hasTeacherReviewWarning = collect($warnings)->contains(
+                    fn ($warning): bool => is_string($warning)
+                        && str_contains(mb_strtolower($warning), 'ditinjau guru')
+                );
+                if (! $hasTeacherReviewWarning) {
+                    $warnings[] = 'Materi belum tercakup dalam dataset kurikulum. Soal draf perlu ditinjau guru.';
+                }
+                $result['warnings'] = array_values($warnings);
             }
 
             if (! is_array($result['questions'] ?? null) || $result['questions'] === []) {
@@ -653,6 +649,12 @@ EOT;
             }
 
             $formatted = $this->formatPythonResult($result, $title);
+            if (($detected['material_matched'] ?? true) === false) {
+                array_unshift(
+                    $formatted['key_points'],
+                    'Materi belum tercakup dalam dataset; soal draf perlu ditinjau guru.'
+                );
+            }
             $provider = 'python ('.($result['engine'] ?? 'algokids-local').')';
         } catch (\DomainException $exception) {
             return [

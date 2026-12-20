@@ -26,7 +26,23 @@ class DocumentSummarizerController extends Controller
     public function index(Request $request)
     {
         $search = $request->query('q');
+        if (! is_string($search)) {
+            $search = '';
+        }
         $styleFilter = $request->query('style');
+        if (! is_string($styleFilter)) {
+            $styleFilter = '';
+        }
+        $categoryFilter = $request->query('category', 'all');
+        $categoryOptions = array_keys(config('curriculum.category_labels', []));
+        if (! is_string($categoryFilter) || ($categoryFilter !== 'all' && ! in_array($categoryFilter, $categoryOptions, true))) {
+            $categoryFilter = 'all';
+        }
+        $statusFilter = $request->query('status', 'all');
+        $statusOptions = ['selesai', 'ditolak', 'gagal', 'proses'];
+        if (! is_string($statusFilter) || ($statusFilter !== 'all' && ! in_array($statusFilter, $statusOptions, true))) {
+            $statusFilter = 'all';
+        }
 
         $summariesQuery = DocumentSummary::with(['user', 'topics.quizzes'])
             ->when($search, function ($query, $term) {
@@ -39,21 +55,30 @@ class DocumentSummarizerController extends Controller
             ->when($styleFilter, function ($query, $style) {
                 $query->where('summary_style', $style);
             })
-            ->when($request->query('category'), function ($query, $cat) {
-                $query->whereHas('topics', function ($tq) use ($cat) {
-                    $tq->where('category', $cat);
+            ->when($categoryFilter !== 'all', function ($query) use ($categoryFilter) {
+                $query->whereHas('topics', function ($tq) use ($categoryFilter) {
+                    $tq->where('category', $categoryFilter);
                 });
             })
+            ->when($statusFilter !== 'all', fn ($query) => $query->where('status', $statusFilter))
             ->latest();
 
-        $summaries = $summariesQuery->paginate(8)->withQueryString();
+        $summaries = $summariesQuery->paginate(5)->withQueryString();
 
-        // Statistik agregat
         $totalSummaries = DocumentSummary::count();
+        $processingSummariesCount = DocumentSummary::where('status', 'proses')->count();
+        $readySummariesCount = DocumentSummary::where('status', 'selesai')->count();
         $totalWordsAnalyzed = DocumentSummary::sum('word_count_original');
         $avgCompression = DocumentSummary::where('word_count_original', '>', 0)
             ->get()
             ->avg('compression_ratio') ?? 0;
+        $topics = Topic::query()
+            ->where('is_active', true)
+            ->where('review_status', 'approved')
+            ->where('kelas_level', config('curriculum.grade_level', 3))
+            ->orderBy('order')
+            ->orderBy('title')
+            ->get(['id', 'title', 'kelas_level']);
 
         return view('admin.document-summarizer.index', compact(
             'summaries',
@@ -61,7 +86,12 @@ class DocumentSummarizerController extends Controller
             'totalWordsAnalyzed',
             'avgCompression',
             'search',
-            'styleFilter'
+            'styleFilter',
+            'topics',
+            'categoryFilter',
+            'statusFilter',
+            'processingSummariesCount',
+            'readySummariesCount'
         ));
     }
 
@@ -382,9 +412,7 @@ class DocumentSummarizerController extends Controller
             'topic_title' => $topic->title,
             'quiz_count' => $generatedQuizCount,
             'review_url' => route('admin.ai-recommendations.index', [
-                'tab' => 'quiz',
-                'topic_id' => $topic->id,
-                'status' => 'pending',
+                'q' => $topic->title,
             ]),
             'created_at' => now()->translatedFormat('d F Y, H:i'),
         ]);
@@ -474,7 +502,7 @@ class DocumentSummarizerController extends Controller
     public function publishToStudents(Request $request): JsonResponse
     {
         $request->validate([
-            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3,is_active,1,review_status,approved'],
             'summary_id' => ['nullable', 'exists:dokumen,id'],
             'markdown' => ['required', 'string', 'min:20'],
             'difficulty' => ['nullable', 'in:mudah,sedang,sulit'],
@@ -559,9 +587,8 @@ class DocumentSummarizerController extends Controller
             return count($quizzes);
         });
 
-        $reviewUrl = route('admin.ai-recommendations.index', [
-            'tab' => 'quiz',
-            'topic_id' => $topic->id,
+        $reviewUrl = route('admin.ai-recommendations.topics.show', [
+            'topic' => $topic,
             'status' => 'pending',
         ]);
 

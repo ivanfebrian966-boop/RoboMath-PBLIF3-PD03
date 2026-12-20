@@ -184,14 +184,15 @@ class PythonDocumentSummarizerTest extends TestCase
         $this->assertDatabaseCount('soal', 1);
     }
 
-    public function test_python_engine_does_not_generate_questions_for_unmatched_material(): void
+    public function test_python_engine_saves_source_grounded_drafts_for_unmatched_math_material(): void
     {
         config()->set('services.ai.provider', 'openai');
         config()->set('services.ai.quiz_generator', 'python');
         Http::preventStrayRequests();
-        $payload = $this->pythonPayload(0);
+        $payload = $this->pythonPayload();
         $payload['detected']['material'] = 'bilangan kompleks';
         $payload['detected']['material_matched'] = false;
+        $payload['warnings'][] = 'Materi belum tercakup dalam dataset kurikulum. Soal draf disusun dari dokumen dan perlu ditinjau guru.';
         Http::fake([
             'http://127.0.0.1:8765/analyze' => Http::response($payload, 200),
         ]);
@@ -204,11 +205,16 @@ class PythonDocumentSummarizerTest extends TestCase
             'custom_title' => 'Bilangan Kompleks',
         ]);
 
-        $response->assertUnprocessable()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('rejected', true);
-        $this->assertDatabaseCount('soal', 0);
-        $this->assertSame('gagal', DocumentSummary::firstOrFail()->status);
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('quiz_count', 5);
+        $this->assertStringContainsString('perlu ditinjau guru', $response->json('summary_markdown'));
+
+        $summary = DocumentSummary::firstOrFail();
+        $topic = $summary->topics()->firstOrFail();
+        $this->assertSame('selesai', $summary->status);
+        $this->assertStringContainsString('perlu ditinjau guru', $topic->description);
+        $this->assertSame(5, $topic->quizzes()->where('review_status', 'pending')->count());
     }
 
     public function test_python_engine_422_returns_validation_error_without_fallback(): void

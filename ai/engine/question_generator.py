@@ -19,6 +19,7 @@ from .numberfacts import (
 )
 from .summarizer import (
     Summary,
+    content_tokens,
     find_source_sentence,
     garbled_token_ratio,
     split_sentences,
@@ -392,6 +393,97 @@ class QuestionGenerator:
 
             seen.add(question.question.lower())
             questions.append(question)
+
+        return questions
+
+    def generate_source_drafts(
+        self, count: int, grade: str, material: str
+    ) -> list[GeneratedQuestion]:
+        """Buat draf cloze terbatas dari istilah yang benar-benar ada di sumber."""
+        source_terms = list(
+            dict.fromkeys(
+                [
+                    *self._order_concepts(self.concepts),
+                    *content_tokens(" ".join(self.source_sentences)),
+                ]
+            )
+        )
+        questions: list[GeneratedQuestion] = []
+        seen: set[str] = set()
+
+        for concept in source_terms:
+            if len(questions) >= count:
+                break
+
+            if len(concept) < 3:
+                continue
+
+            concept_pattern = re.compile(
+                rf"(?<!\w){re.escape(concept)}(?!\w)", re.IGNORECASE
+            )
+            source = next(
+                (
+                    sentence
+                    for sentence in self.source_sentences
+                    if concept_pattern.search(sentence)
+                    and len(sentence) <= 280
+                    and not META_SENTENCE_PATTERN.match(sentence.strip())
+                    and garbled_token_ratio(sentence) <= 0.5
+                ),
+                "",
+            )
+            if not source:
+                continue
+
+            distractors: list[str] = []
+            seen_distractors: set[str] = set()
+            concept_tokens = set(content_tokens(concept))
+            for candidate in source_terms:
+                if candidate.casefold() == concept.casefold():
+                    continue
+                if concept_tokens.intersection(content_tokens(candidate)):
+                    continue
+                candidate_key = candidate.casefold()
+                if candidate_key in seen_distractors:
+                    continue
+                seen_distractors.add(candidate_key)
+                distractors.append(candidate)
+                if len(distractors) == 3:
+                    break
+
+            if len(distractors) < 3:
+                continue
+
+            question_text = concept_pattern.sub("_____", source)
+            if question_text.casefold() in seen:
+                continue
+            seen.add(question_text.casefold())
+
+            options = [concept, *distractors]
+            self._rng.shuffle(options)
+            questions.append(
+                GeneratedQuestion(
+                    number=len(questions) + 1,
+                    grade=grade,
+                    material=material,
+                    blueprint={
+                        "question_form": "Koneksi",
+                        "question_context": "Non-kontekstual",
+                        "answer_form": "Tertutup",
+                        "cognitive_level": "Memahami",
+                        "evidence": "Istilah diambil langsung dari dokumen",
+                    },
+                    question=(
+                        "Lengkapi kalimat sumber berikut dengan istilah yang tepat: "
+                        f'"{question_text}"'
+                    ),
+                    options=options,
+                    answer=concept,
+                    explanation=f"Kunci diambil dari kalimat sumber: {source}",
+                    source=source,
+                    needs_review=True,
+                )
+            )
 
         return questions
 

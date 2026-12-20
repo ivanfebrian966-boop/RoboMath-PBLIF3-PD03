@@ -9,6 +9,7 @@ use App\Models\Quiz;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\DocumentSummarizerService;
+use Database\Seeders\TopicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -40,6 +41,7 @@ class DocumentSummarizerTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
+        Topic::query()->update(['is_active' => false]);
 
         $response = $this->actingAs($admin)->get(route('admin.document-summarizer.index'));
 
@@ -47,9 +49,63 @@ class DocumentSummarizerTest extends TestCase
         $response->assertSee('Kelola Materi');
         $response->assertSee('Unggah dokumen materi');
         $response->assertSee('Ajukan soal ke Review AI');
+        $response->assertSee('Poin per soal');
+        $response->assertSee('Riwayat paket soal');
+        $response->assertSee('Semua status');
+        $response->assertSee('Belum ada topik tersedia');
         $response->assertSee('Mengekstrak materi dokumen...');
         $response->assertSee('loading-elapsed-time', false);
         $response->assertSee('aria-label="Estimasi kemajuan pemrosesan"', false);
+    }
+
+    public function test_admin_can_filter_document_history_by_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $readySummary = $this->createDocumentSummary($admin, 'Materi siap ditinjau', 'selesai');
+        $failedSummary = $this->createDocumentSummary($admin, 'Materi gagal diproses', 'gagal');
+
+        $this->actingAs($admin)
+            ->get(route('admin.document-summarizer.index', ['status' => 'selesai']))
+            ->assertSee($readySummary->title)
+            ->assertDontSee($failedSummary->title)
+            ->assertSee('Siap');
+    }
+
+    public function test_document_history_paginates_five_rows_and_keeps_status_filter(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (range(1, 6) as $number) {
+            $this->createDocumentSummary($admin, 'Materi '.$number, 'selesai');
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.document-summarizer.index', ['status' => 'selesai']))
+            ->assertSee('Menampilkan 1–5 dari 6 paket')
+            ->assertSee(e(route('admin.document-summarizer.index', [
+                'status' => 'selesai',
+                'page' => 2,
+            ])), false);
+
+        $this->get(route('admin.document-summarizer.index', [
+            'status' => 'selesai',
+            'page' => 2,
+        ]))
+            ->assertSee('Menampilkan 6–6 dari 6 paket');
+    }
+
+    public function test_admin_can_choose_available_math_topics_when_publishing_questions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->seed(TopicSeeder::class);
+
+        $response = $this->actingAs($admin)->get(route('admin.document-summarizer.index'));
+
+        $response->assertOk()
+            ->assertSee('Bilangan Cacah sampai 1.000')
+            ->assertSee('Kalimat Matematika')
+            ->assertSee('Pengukuran Panjang dan Berat')
+            ->assertSee('Unsur-Unsur Bangun Datar')
+            ->assertSee('Penyajian Data dalam Tabel');
     }
 
     public function test_admin_can_summarize_direct_text_content(): void
@@ -126,6 +182,7 @@ class DocumentSummarizerTest extends TestCase
 
         $summary = DocumentSummary::firstOrFail();
         $topic = $summary->topics()->firstOrFail();
+        $reviewUrl = route('admin.ai-recommendations.index', ['q' => $topic->title]);
 
         $this->assertSame('selesai', $summary->status);
         $this->assertGreaterThan(0, $summary->chunks()->count());
@@ -135,6 +192,10 @@ class DocumentSummarizerTest extends TestCase
         $this->assertSame($quizCount, $topic->quizzes()->count());
         $this->assertSame($quizCount, $topic->quizzes()->where('review_status', 'pending')->count());
         $this->assertSame(0, $topic->quizzes()->where('is_active', true)->count());
+        $response->assertJsonPath('review_url', $reviewUrl);
+        $this->get($reviewUrl)
+            ->assertOk()
+            ->assertSee($topic->title);
     }
 
     public function test_document_with_insufficient_text_is_recorded_as_failed(): void
@@ -430,10 +491,20 @@ MD;
             'success' => true,
             'count' => 1,
         ]);
+        $reviewUrl = route('admin.ai-recommendations.topics.show', [
+            'topic' => $topic,
+            'status' => 'pending',
+        ]);
+        $response->assertJsonPath('review_url', $reviewUrl);
+        $this->get($reviewUrl)
+            ->assertOk()
+            ->assertSee('Berapa hasil dari 5 + 3?');
 
         $this->assertDatabaseHas('soal', [
             'topic_id' => $topic->id,
             'correct_answer' => 'C',
+            'review_status' => 'pending',
+            'is_active' => false,
         ]);
     }
 
@@ -457,6 +528,45 @@ MD;
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('topic_id');
+        $this->assertDatabaseCount('soal', 0);
+    }
+
+    public function test_admin_cannot_publish_quizzes_to_inactive_or_unapproved_topics(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $topics = [
+            Topic::create([
+                'title' => 'Topik Tidak Aktif',
+                'slug' => 'topik-tidak-aktif',
+                'description' => 'Topik matematika yang tidak aktif.',
+                'kelas_level' => 3,
+                'order' => 1,
+                'category' => 'pola',
+                'is_active' => false,
+                'review_status' => 'approved',
+            ]),
+            Topic::create([
+                'title' => 'Topik Menunggu Review',
+                'slug' => 'topik-menunggu-review',
+                'description' => 'Topik matematika yang menunggu review.',
+                'kelas_level' => 3,
+                'order' => 2,
+                'category' => 'pola',
+                'is_active' => true,
+                'review_status' => 'pending',
+            ]),
+        ];
+
+        foreach ($topics as $topic) {
+            $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.publish-to-students'), [
+                'topic_id' => $topic->id,
+                'markdown' => "### Soal 1\nBerapa hasil 5 + 3?\n> **Kunci Jawaban:** 8",
+            ]);
+
+            $response->assertUnprocessable()
+                ->assertJsonValidationErrors('topic_id');
+        }
+
         $this->assertDatabaseCount('soal', 0);
     }
 
@@ -754,6 +864,23 @@ MD;
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('status', 'selesai');
+    }
+
+    private function createDocumentSummary(User $user, string $title, string $status): DocumentSummary
+    {
+        return DocumentSummary::create([
+            'user_id' => $user->id,
+            'title' => $title,
+            'original_filename' => $title.'.txt',
+            'file_type' => 'txt',
+            'file_size' => 100,
+            'summary' => 'Ringkasan materi matematika.',
+            'summary_style' => 'kuis_latihan',
+            'summary_length' => '5_soal',
+            'word_count_original' => 10,
+            'word_count_summary' => 5,
+            'status' => $status,
+        ]);
     }
 
     private function mockDocumentSummaryResponse(

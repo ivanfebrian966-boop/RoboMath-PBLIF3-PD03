@@ -22,6 +22,8 @@ use App\Models\Topic;
 use App\Models\Topik;
 use App\Models\Tugas;
 use App\Models\User;
+use Database\Seeders\BadgeSeeder;
+use Database\Seeders\MisiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -72,6 +74,57 @@ class BusinessWorkflowTest extends TestCase
         $this->assertSame(3, AnggotaKelas::count());
     }
 
+    public function test_content_seeders_preserve_existing_student_progress(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa']);
+        $badge = Pencapaian::create([
+            'name' => 'Master Logika 🧠',
+            'slug' => 'master-logika',
+            'description' => 'Badge lama.',
+            'icon' => '🧠',
+            'color' => '#70A1FF',
+            'requirement_type' => 'lessons_completed',
+            'requirement_value' => 5,
+        ]);
+        PencapaianPengguna::create([
+            'user_id' => $student->id,
+            'badge_id' => $badge->id,
+            'earned_at' => now(),
+        ]);
+        $mission = Misi::create([
+            'judul' => 'Mulai Belajar',
+            'deskripsi' => 'Misi lama.',
+            'poin' => 10,
+            'is_active' => true,
+        ]);
+        MisiPengguna::create([
+            'user_id' => $student->id,
+            'misi_id' => $mission->id,
+            'judul' => 'Mulai Belajar',
+            'deskripsi' => 'Misi lama.',
+            'status' => 'selesai',
+        ]);
+
+        $this->seed(BadgeSeeder::class);
+        $this->seed(MisiSeeder::class);
+
+        $this->assertDatabaseHas('pencapaian', [
+            'id' => $badge->id,
+            'name' => 'Penjelajah Materi',
+            'slug' => 'master-logika',
+        ]);
+        $this->assertDatabaseHas('pencapaian_pengguna', [
+            'user_id' => $student->id,
+            'badge_id' => $badge->id,
+        ]);
+        $this->assertDatabaseHas('misi_pengguna', [
+            'user_id' => $student->id,
+            'misi_id' => $mission->id,
+            'judul' => 'Pemanasan Bilangan',
+            'status' => 'selesai',
+        ]);
+    }
+
     public function test_teacher_can_only_assign_approved_topics_at_the_class_grade(): void
     {
         $teacher = User::factory()->create(['role' => 'guru']);
@@ -100,7 +153,8 @@ class BusinessWorkflowTest extends TestCase
         $this->get(route('guru.classes.index'))
             ->assertSee('Kelas Kelas Pecahan berhasil dibuat!')
             ->assertSee('Bagikan kode ini kepada siswa')
-            ->assertSee($classRoom->code);
+            ->assertSee($classRoom->code)
+            ->assertSee('Salin kode kelas '.$classRoom->code);
     }
 
     public function test_teacher_can_view_class_details_with_approved_topic_count_and_students(): void
