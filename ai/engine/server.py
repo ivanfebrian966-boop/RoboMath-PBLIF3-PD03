@@ -17,6 +17,10 @@ from .pipeline import ENGINE_VERSION, analyze_document
 DEFAULT_TOKEN = "algokids-local-secret"
 
 
+class ClientDisconnected(Exception):
+    """Klien menutup koneksi saat progres sedang dikirim."""
+
+
 class AiRequestHandler(BaseHTTPRequestHandler):
     server_version = "AlgoKidsAI/1.0"
     protocol_version = "HTTP/1.1"
@@ -75,8 +79,29 @@ class AiRequestHandler(BaseHTTPRequestHandler):
             "yes",
             "on",
         }
+        stream_progress = (self.headers.get("X-Stream-Progress") or "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
 
         data = self.rfile.read(size)
+        if stream_progress:
+            self._analyze_streaming(
+                data=data,
+                filename=filename,
+                question_count=count,
+                grade=self.headers.get("X-Grade") or None,
+                custom_prompt=custom_prompt or None,
+                question_type=question_type,
+                difficulty=difficulty,
+                seed=seed,
+                history_key=history_key,
+                assume_math=assume_math,
+            )
+            return
+
         try:
             result = analyze_document(
                 data=data,
@@ -105,6 +130,44 @@ class AiRequestHandler(BaseHTTPRequestHandler):
             return
 
         self._send_json(200, result)
+
+    def _analyze_streaming(self, **kwargs) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+
+        def emit(event: dict) -> None:
+            line = (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
+            try:
+                self.wfile.write(line)
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError) as error:
+                raise ClientDisconnected from error
+
+        def emit_error(status: int, payload: dict) -> None:
+            try:
+                emit({"type": "error", "status": status, "payload": payload})
+            except ClientDisconnected:
+                pass
+
+        try:
+            result = analyze_document(progress=emit, **kwargs)
+            emit({"type": "result", "result": result})
+        except ClientDisconnected:
+            pass
+        except NonMathDocumentError as error:
+            emit_error(422, {"rejected": True, "error": str(error)})
+        except DocumentExtractionError as error:
+            emit_error(422, {"error": str(error)})
+        except (FileNotFoundError, ValueError) as error:
+            emit_error(500, {"error": str(error)})
+        except Exception:  # pragma: no cover - safeguard for the HTTP boundary
+            traceback.print_exc(file=sys.stderr)
+            emit_error(500, {"error": "Gagal menganalisis dokumen."})
 
     def _token_valid(self) -> bool:
         expected = os.environ.get("AI_SERVICE_TOKEN", DEFAULT_TOKEN)

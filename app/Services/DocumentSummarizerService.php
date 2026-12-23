@@ -331,6 +331,7 @@ class DocumentSummarizerService
     /**
      * Generate an AI question set / summary for the given text.
      *
+     * @param  (callable(array<string, mixed>): void)|null  $onProgress
      * @return array{
      *     summary: string,
      *     key_points: list<string>,
@@ -352,7 +353,8 @@ class DocumentSummarizerService
         ?string $mimeType = null,
         ?string $filePath = null,
         ?string $originalFilename = null,
-        ?string $grade = null
+        ?string $grade = null,
+        ?callable $onProgress = null
     ): array {
         $text = trim($text);
         $hasVisionInput = ! empty($rawBase64) && ! empty($mimeType);
@@ -403,7 +405,8 @@ class DocumentSummarizerService
                     $customPrompt,
                     $filePath,
                     $originalFilename,
-                    $grade
+                    $grade,
+                    $onProgress
                 );
             } catch (\InvalidArgumentException|\UnexpectedValueException $exception) {
                 throw $exception;
@@ -598,7 +601,8 @@ EOT;
         ?string $customPrompt,
         ?string $filePath,
         ?string $originalFilename,
-        ?string $grade
+        ?string $grade,
+        ?callable $onProgress = null
     ): array {
         $questionCount = $this->detectRequestedQuestionCount($customPrompt);
         $difficulty = $this->detectRequestedDifficulty($customPrompt);
@@ -617,7 +621,8 @@ EOT;
                     (string) $originalFilename,
                     $questionCount,
                     $grade,
-                    $options
+                    $options,
+                    $onProgress
                 );
             } else {
                 $result = $this->pythonAiService->analyzeBytes(
@@ -625,7 +630,8 @@ EOT;
                     mb_substr($title, 0, 80).'.txt',
                     $questionCount,
                     $grade,
-                    $options
+                    $options,
+                    $onProgress
                 );
             }
 

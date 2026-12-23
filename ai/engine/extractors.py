@@ -7,6 +7,7 @@ import os
 import re
 import unicodedata
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -43,7 +44,11 @@ class ExtractedDocument:
     ocr_pages: int = 0
 
 
-def extract_document(data: bytes, filename: str) -> ExtractedDocument:
+def extract_document(
+    data: bytes,
+    filename: str,
+    report: Callable[..., None] | None = None,
+) -> ExtractedDocument:
     """Membaca berkas dan mengembalikan teks yang sudah dinormalisasi."""
     declared_extension = Path(filename).suffix.lower().lstrip(".")
     extension = _detect_extension(data, declared_extension)
@@ -64,10 +69,28 @@ def extract_document(data: bytes, filename: str) -> ExtractedDocument:
 
     if extension in {"txt", "md"}:
         text, page_count = _extract_txt(data), 1
+        if report is not None:
+            report(
+                "read",
+                1.0,
+                "Teks dokumen selesai dibaca",
+                current=1,
+                total=1,
+                unit="halaman",
+            )
     elif extension == "docx":
         text, page_count = _extract_docx(data), 1
+        if report is not None:
+            report(
+                "read",
+                1.0,
+                "Dokumen DOCX selesai dibaca",
+                current=1,
+                total=1,
+                unit="halaman",
+            )
     else:
-        text, page_count, method, ocr_pages = _extract_pdf(data)
+        text, page_count, method, ocr_pages = _extract_pdf(data, report=report)
 
     cleaned = normalize_text(text)
     if ocr_pages > 0:
@@ -356,7 +379,10 @@ def _extract_docx_xml_paragraphs(xml_bytes: bytes) -> list[str]:
     return paragraphs
 
 
-def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
+def _extract_pdf(
+    data: bytes,
+    report: Callable[..., None] | None = None,
+) -> tuple[str, int, str, int]:
     """Ekstrak PDF dengan tiga lapis: pypdf -> PyMuPDF -> OCR lokal."""
     reader = None
     try:
@@ -392,6 +418,16 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
             raise DocumentExtractionError("PDF tidak memiliki halaman yang dapat dibaca.")
 
         page_limit = min(total_pages, MAX_PDF_PAGES)
+        if report is not None:
+            report(
+                "read",
+                0.0,
+                f"Membuka PDF ({total_pages} halaman)...",
+                current=0,
+                total=page_limit,
+                unit="halaman",
+                pages_total=total_pages,
+            )
         chosen: list[str] = []
         methods: list[str] = []
 
@@ -423,6 +459,17 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
             method, best_text = max(candidates, key=lambda item: _text_score(item[1]))
             chosen.append(best_text)
             methods.append(method)
+            if report is not None:
+                report(
+                    "read",
+                    (index + 1) / page_limit,
+                    f"Membaca halaman {index + 1} dari {page_limit}",
+                    current=index + 1,
+                    total=page_limit,
+                    unit="halaman",
+                    page=index + 1,
+                    pages_total=total_pages,
+                )
 
         # Halaman scan biasanya tetap menghasilkan header/footer di lapisan teks,
         # sehingga skor teks terlihat wajar. Bandingkan dengan baris yang berulang
@@ -442,15 +489,42 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
         if OCR_ENABLED and ocr_candidates and fitz_document is not None:
             from .ocr import OcrUnavailableError, ocr_page
 
-            for index in ocr_candidates[:MAX_OCR_PAGES]:
+            candidates_to_scan = ocr_candidates[:MAX_OCR_PAGES]
+            ocr_total = len(candidates_to_scan)
+            ocr_done = 0
+            if report is not None:
+                report(
+                    "ocr",
+                    0.0,
+                    f"Menyiapkan OCR untuk {ocr_total} halaman scan...",
+                    current=0,
+                    total=ocr_total,
+                    unit="halaman",
+                    pages_total=total_pages,
+                )
+
+            for index in candidates_to_scan:
+                if report is not None:
+                    report(
+                        "ocr",
+                        ocr_done / ocr_total,
+                        f"Memindai halaman {index + 1} dengan OCR ({ocr_done + 1}/{ocr_total})",
+                        current=ocr_done,
+                        total=ocr_total,
+                        unit="halaman",
+                        page=index + 1,
+                        pages_total=total_pages,
+                    )
                 try:
                     ocr_text = ocr_page(fitz_document, index)
                 except OcrUnavailableError:
                     break
                 except Exception:
+                    ocr_done += 1
                     continue
 
                 if not ocr_text.strip():
+                    ocr_done += 1
                     continue
 
                 if (
@@ -460,6 +534,19 @@ def _extract_pdf(data: bytes) -> tuple[str, int, str, int]:
                     chosen[index] = ocr_text
                     methods[index] = "ocr"
                     ocr_pages += 1
+
+                ocr_done += 1
+                if report is not None:
+                    report(
+                        "ocr",
+                        ocr_done / ocr_total,
+                        f"Halaman {index + 1} selesai dipindai dengan OCR ({ocr_done}/{ocr_total})",
+                        current=ocr_done,
+                        total=ocr_total,
+                        unit="halaman",
+                        page=index + 1,
+                        pages_total=total_pages,
+                    )
 
         chosen = _strip_boilerplate(chosen)
 

@@ -428,10 +428,12 @@
         </div>
         <div class="space-y-2">
             <h3 class="text-base sm:text-lg font-black text-[#17182F] tracking-tight" id="loading-stage-text">Mengekstrak materi dokumen...</h3>
-            <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed">RoboMath sedang membaca isi dokumen dan menyusun butir soal.</p>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed" id="loading-detail-text">
+                <span id="loading-speed-text">Mengukur kecepatan pemrosesan…</span>
+            </p>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#FFDE67] bg-[#FFFBEB] text-[11px] sm:text-xs text-amber-900 font-semibold">
                 <span>⏱️</span>
-                <span>AI lokal biasanya butuh 1–3 menit • </span>
+                <span>Progres nyata • </span>
                 <span id="loading-elapsed-time" role="timer" aria-live="off">00:00</span>
                 <span>berlalu</span>
             </div>
@@ -440,16 +442,16 @@
             <div
                 class="w-full bg-slate-100 h-2 sm:h-2.5 rounded-full overflow-hidden"
                 role="progressbar"
-                aria-label="Estimasi kemajuan pemrosesan"
+                aria-label="Kemajuan pemrosesan dokumen"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="0"
             >
-                <div id="loading-progress-bar" class="bg-[#2563EB] h-full w-0 rounded-full transition-all duration-700"></div>
+                <div id="loading-progress-bar" class="bg-[#2563EB] h-full w-0 rounded-full transition-all duration-300"></div>
             </div>
-            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-                <span id="loading-progress-label">Menghitung estimasi</span>
-                <span><span id="loading-progress-percent">0%</span> estimasi</span>
+            <div class="flex items-center justify-between gap-3 text-xs font-bold text-slate-500">
+                <span id="loading-progress-label">Menyiapkan dokumen</span>
+                <span><span id="loading-progress-percent">0%</span> diproses</span>
             </div>
         </div>
     </div>
@@ -1036,46 +1038,78 @@
                         method: "POST",
                         headers: {
                             "X-CSRF-TOKEN": "{{ csrf_token() }}",
-                            "Accept": "application/json"
+                            "Accept": "application/x-ndjson",
+                            "X-Stream-Progress": "1"
                         },
                         body: formData,
                         signal: controller.signal
                     });
                     clearTimeout(fetchTimeout);
 
-                    const data = await response.json();
+                    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+                    let data = null;
 
-                    if (!response.ok || !data.success) {
-                        if (data && data.rejected) {
-                            let detailHtml = `<p class="text-sm text-slate-700 leading-relaxed mb-4">${data.message || data.reason}</p>`;
-                            if (data.suggested_materials && data.suggested_materials.length > 0) {
-                                detailHtml += `<div class="text-left text-xs bg-amber-50 p-3.5 rounded-2xl border border-amber-200 text-amber-900">
-                                    <strong class="block mb-1.5 font-bold text-amber-950">💡 Contoh materi yang sesuai dataset kurikulum matematika SD:</strong>
-                                    <ul class="list-disc list-inside space-y-1">
-                                        ${data.suggested_materials.map(m => `<li>${m}</li>`).join('')}
-                                    </ul>
-                                </div>`;
+                    if (contentType.includes("application/x-ndjson") && response.body) {
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder();
+                        let buffer = "";
+                        let streamError = null;
+
+                        const handleLine = (line) => {
+                            const trimmed = line.trim();
+                            if (!trimmed) return;
+                            let event;
+                            try {
+                                event = JSON.parse(trimmed);
+                            } catch (parseError) {
+                                return;
                             }
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Dokumen Ditolak AI',
-                                html: detailHtml,
-                                confirmButtonText: 'Pahami & Unggah Materi Baru',
-                                confirmButtonColor: '#EF4444'
-                            });
+                            if (!event || typeof event !== 'object') return;
+                            if (event.type === 'progress') {
+                                updateLoadingProgress(event);
+                            } else if (event.type === 'result') {
+                                data = event.result || null;
+                            } else if (event.type === 'error') {
+                                streamError = event;
+                            }
+                        };
+
+                        while (true) {
+                            const { value, done } = await reader.read();
+                            if (done) break;
+                            buffer += decoder.decode(value, { stream: true });
+                            let newlineIndex;
+                            while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+                                handleLine(buffer.slice(0, newlineIndex));
+                                buffer = buffer.slice(newlineIndex + 1);
+                            }
+                        }
+                        buffer += decoder.decode();
+                        if (buffer.trim()) handleLine(buffer);
+
+                        if (streamError) {
+                            handleSummarizeFailure(streamError.payload || { message: streamError.error || 'Dokumen gagal diproses.' });
                             return;
                         }
-
-                        let errorMsg = data.message || 'Terjadi kesalahan saat memproses ringkasan dokumen.';
-                        if (data.errors) {
-                            const validationMessages = Object.values(data.errors).flat();
-                            if (validationMessages.length > 0) errorMsg = validationMessages.join('\n');
+                        if (!response.ok || !data || !data.success) {
+                            handleSummarizeFailure(data || { message: 'Respons pemrosesan dokumen tidak lengkap.' });
+                            return;
                         }
-                        const err = new Error(errorMsg);
-                        err.isRejected = Boolean(data.rejected);
-                        throw err;
+                    } else {
+                        data = await response.json();
+                        if (!response.ok || !data.success) {
+                            handleSummarizeFailure(data);
+                            return;
+                        }
                     }
 
+                    updateLoadingProgress({
+                        percent: 100,
+                        phase: 'done',
+                        stage: 'Selesai',
+                        label: 'Paket soal siap digunakan!',
+                        eta_seconds: 0
+                    });
                     renderSummaryResult(data);
 
                     Swal.fire({
@@ -1112,9 +1146,64 @@
             });
         }
 
-        function showLoadingState(isLoading) {
-            const loading = document.getElementById('result-loading');
-            const submitBtn = document.getElementById('btn-submit-summarize');
+        function handleSummarizeFailure(data) {
+            if (data && data.rejected) {
+                let detailHtml = `<p class="text-sm text-slate-700 leading-relaxed mb-4">${data.message || data.reason}</p>`;
+                if (data.suggested_materials && data.suggested_materials.length > 0) {
+                    detailHtml += `<div class="text-left text-xs bg-amber-50 p-3.5 rounded-2xl border border-amber-200 text-amber-900">
+                        <strong class="block mb-1.5 font-bold text-amber-950">💡 Contoh materi yang sesuai dataset kurikulum matematika SD:</strong>
+                        <ul class="list-disc space-y-1 pl-4">
+                            ${data.suggested_materials.map(m => `<li>${m}</li>`).join('')}
+                        </ul>
+                    </div>`;
+                }
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Dokumen Ditolak AI',
+                    html: detailHtml,
+                    confirmButtonText: 'Pahami & Unggah Materi Baru',
+                    confirmButtonColor: '#EF4444'
+                });
+                return;
+            }
+
+            let errorMsg = (data && data.message) || 'Terjadi kesalahan saat memproses ringkasan dokumen.';
+            if (data && data.errors) {
+                const validationMessages = Object.values(data.errors).flat();
+                if (validationMessages.length > 0) errorMsg = validationMessages.join('\n');
+            }
+            const err = new Error(errorMsg);
+            err.isRejected = Boolean(data && data.rejected);
+            throw err;
+        }
+
+        function formatLoadingNumber(value) {
+            return Number(value).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+        }
+
+        function formatLoadingEta(seconds) {
+            if (!Number.isFinite(seconds)) return '';
+            const rounded = Math.max(0, Math.round(seconds));
+            if (rounded < 1) return 'kurang dari 1 dtk';
+            if (rounded < 60) return `±${rounded} dtk`;
+            const minutes = Math.floor(rounded / 60);
+            const rest = rounded % 60;
+            return `±${minutes} mnt ${rest} dtk`;
+        }
+
+        function getLiveLoadingEta() {
+            if (state.loadingEtaSeconds !== null && state.loadingEtaReceivedAt) {
+                const elapsedSinceEvent = (Date.now() - state.loadingEtaReceivedAt) / 1000;
+                return Math.max(0, state.loadingEtaSeconds - elapsedSinceEvent);
+            }
+            if (state.loadingProgress > 1 && state.loadingStartedAt) {
+                const elapsedSeconds = (Date.now() - state.loadingStartedAt) / 1000;
+                return Math.max(0, elapsedSeconds * (100 - state.loadingProgress) / state.loadingProgress);
+            }
+            return null;
+        }
+
+        function applyLoadingView() {
             const progressBar = document.getElementById('loading-progress-bar');
             const progressPercent = document.getElementById('loading-progress-percent');
             const progressLabel = document.getElementById('loading-progress-label');
@@ -1122,58 +1211,99 @@
             const progressTrack = progressBar?.parentElement;
             const elapsedTime = document.getElementById('loading-elapsed-time');
             const stageText = document.getElementById('loading-stage-text');
-            const estimatedDuration = 180000;
+            const speedText = document.getElementById('loading-speed-text');
+
+            const progress = Math.max(0, Math.min(100, Number(state.loadingProgress) || 0));
+            const roundedProgress = Math.round(progress);
+            const degrees = progress * 3.6;
+            const elapsed = state.loadingStartedAt ? Math.max(0, Date.now() - state.loadingStartedAt) : 0;
+            const elapsedSeconds = Math.floor(elapsed / 1000);
+            const minutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+            const seconds = String(elapsedSeconds % 60).padStart(2, '0');
+
+            if (stageText) stageText.textContent = state.loadingLabel || 'Mengekstrak materi dokumen...';
+            if (progressLabel) progressLabel.textContent = state.loadingStage || 'Menyiapkan dokumen';
+            if (progressPercent) progressPercent.textContent = `${roundedProgress}%`;
+            if (progressBar) progressBar.style.width = `${progress}%`;
+            if (progressRing) {
+                progressRing.style.background = `conic-gradient(#2563EB ${degrees}deg, #F1F5F9 ${degrees}deg)`;
+            }
+            if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(roundedProgress));
+            if (elapsedTime) elapsedTime.textContent = `${minutes}:${seconds}`;
+
+            if (speedText) {
+                const etaText = progress >= 100
+                    ? 'selesai diproses'
+                    : formatLoadingEta(getLiveLoadingEta());
+                if (state.loadingSpeed !== null && Number.isFinite(state.loadingSpeed) && state.loadingUnit) {
+                    const speedLabel = `${formatLoadingNumber(state.loadingSpeed)} ${state.loadingUnit}/dtk`;
+                    speedText.textContent = etaText ? `Kecepatan ${speedLabel} • perkiraan sisa ${etaText}` : `Kecepatan ${speedLabel}`;
+                } else if (etaText) {
+                    speedText.textContent = progress > 0 ? `Perkiraan sisa ${etaText}` : 'Mengukur kecepatan pemrosesan…';
+                } else {
+                    speedText.textContent = 'Mengukur kecepatan pemrosesan…';
+                }
+            }
+        }
+
+        function updateLoadingProgress(event) {
+            if (!event || typeof event !== 'object') return;
+
+            const serverPercent = Number(event.percent);
+            if (Number.isFinite(serverPercent)) {
+                state.loadingProgress = Math.max(state.loadingProgress || 0, Math.max(0, Math.min(100, serverPercent)));
+            }
+            if (event.phase) state.loadingPhase = String(event.phase);
+            if (event.stage) state.loadingStage = String(event.stage);
+            if (event.label) state.loadingLabel = String(event.label);
+
+            const speedValue = Number(event.speed);
+            if (event.speed !== undefined && event.speed !== null && Number.isFinite(speedValue)) {
+                state.loadingSpeed = speedValue;
+                state.loadingUnit = event.unit ? String(event.unit) : '';
+            } else {
+                state.loadingSpeed = null;
+            }
+
+            const etaValue = Number(event.eta_seconds);
+            if (event.eta_seconds !== undefined && event.eta_seconds !== null && Number.isFinite(etaValue)) {
+                state.loadingEtaSeconds = Math.max(0, etaValue);
+                state.loadingEtaReceivedAt = Date.now();
+            } else if (serverPercent >= 100) {
+                state.loadingEtaSeconds = 0;
+                state.loadingEtaReceivedAt = Date.now();
+            } else {
+                state.loadingEtaSeconds = null;
+                state.loadingEtaReceivedAt = 0;
+            }
+
+            applyLoadingView();
+        }
+
+        function showLoadingState(isLoading) {
+            const loading = document.getElementById('result-loading');
+            const submitBtn = document.getElementById('btn-submit-summarize');
 
             if (isLoading) {
                 if (loading) { loading.style.display = 'flex'; loading.classList.remove('hidden'); }
-                const startedAt = Date.now();
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 }
 
-                const updateProgress = () => {
-                    const elapsed = Date.now() - startedAt;
-                    const elapsedSeconds = Math.floor(elapsed / 1000);
-                    const minutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
-                    const seconds = String(elapsedSeconds % 60).padStart(2, '0');
-                    state.loadingProgress = Math.min(95, Math.floor((elapsed / estimatedDuration) * 95));
-
-                    const progress = state.loadingProgress;
-                    const degrees = progress * 3.6;
-                    const stage = elapsed < 30000
-                        ? 'Membaca dan mengekstrak dokumen...'
-                        : elapsed < 60000
-                            ? 'Menganalisis materi matematika...'
-                            : elapsed < 120000
-                                ? 'Menyusun butir soal dan pembahasan...'
-                                : elapsed < estimatedDuration
-                                    ? 'Memeriksa hasil dan menyimpan paket soal...'
-                                    : 'Proses melebihi estimasi; server masih bekerja...';
-                    const label = elapsed < 30000
-                        ? 'Membaca dokumen'
-                        : elapsed < 60000
-                            ? 'Menganalisis materi'
-                            : elapsed < 120000
-                                ? 'Menyusun soal'
-                                : elapsed < estimatedDuration
-                                    ? 'Memeriksa hasil'
-                                    : 'Masih memproses';
-
-                    if (stageText) stageText.textContent = stage;
-                    if (progressBar) progressBar.style.width = `${progress}%`;
-                    if (progressPercent) progressPercent.textContent = `${progress}%`;
-                    if (progressLabel) progressLabel.textContent = label;
-                    if (progressRing) {
-                        progressRing.style.background = `conic-gradient(#2563EB ${degrees}deg, #F1F5F9 ${degrees}deg)`;
-                    }
-                    if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(progress));
-                    if (elapsedTime) elapsedTime.textContent = `${minutes}:${seconds}`;
-                };
+                state.loadingStartedAt = Date.now();
+                state.loadingProgress = 1;
+                state.loadingPhase = 'prepare';
+                state.loadingStage = 'Menyiapkan dokumen';
+                state.loadingLabel = 'Mengunggah dan menyiapkan dokumen...';
+                state.loadingSpeed = null;
+                state.loadingUnit = '';
+                state.loadingEtaSeconds = null;
+                state.loadingEtaReceivedAt = 0;
 
                 if (window.loadingInterval) clearInterval(window.loadingInterval);
-                updateProgress();
-                window.loadingInterval = setInterval(updateProgress, 1000);
+                applyLoadingView();
+                window.loadingInterval = setInterval(applyLoadingView, 250);
             } else {
                 if (loading) { loading.style.display = 'none'; loading.classList.add('hidden'); }
                 if (submitBtn) {
@@ -1182,14 +1312,17 @@
                 }
                 if (window.loadingInterval) clearInterval(window.loadingInterval);
                 window.loadingInterval = null;
+
+                state.loadingStartedAt = 0;
                 state.loadingProgress = 0;
-                if (progressBar) progressBar.style.width = '0%';
-                if (progressPercent) progressPercent.textContent = '0%';
-                if (progressLabel) progressLabel.textContent = 'Menghitung estimasi';
-                if (progressRing) progressRing.style.background = 'conic-gradient(#2563EB 0deg, #F1F5F9 0deg)';
-                if (progressTrack) progressTrack.setAttribute('aria-valuenow', '0');
-                if (elapsedTime) elapsedTime.textContent = '00:00';
-                if (stageText) stageText.textContent = 'Mengekstrak materi dokumen...';
+                state.loadingPhase = 'prepare';
+                state.loadingStage = 'Menyiapkan dokumen';
+                state.loadingLabel = 'Mengekstrak materi dokumen...';
+                state.loadingSpeed = null;
+                state.loadingUnit = '';
+                state.loadingEtaSeconds = null;
+                state.loadingEtaReceivedAt = 0;
+                applyLoadingView();
             }
         }
 

@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import os
 import random
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -888,6 +894,88 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(
             result["detected"]["material"], "Measurement of length and weight"
         )
+
+    def test_reports_monotonic_progress_from_real_processing_steps(self) -> None:
+        events: list[dict] = []
+        result = analyze_document(
+            data=SAMPLE_TEXT.encode("utf-8"),
+            filename="penjumlahan.txt",
+            question_count=5,
+            use_history=False,
+            progress=events.append,
+        )
+
+        self.assertEqual(len(result["questions"]), 5)
+        self.assertGreater(len(events), 5)
+
+        percents = [event["percent"] for event in events]
+        self.assertEqual(percents, sorted(percents))
+        self.assertEqual(events[-1]["phase"], "finalize")
+        self.assertEqual(events[-1]["percent"], 95.0)
+
+        phases = {event["phase"] for event in events}
+        self.assertTrue(
+            {"read", "classify", "summarize", "detect", "generate", "finalize"}
+            <= phases
+        )
+
+        generate_events = [
+            event for event in events if event["phase"] == "generate"
+        ]
+        self.assertEqual(generate_events[-1]["current"], 5)
+        self.assertEqual(generate_events[-1]["total"], 5)
+        self.assertTrue(any("speed" in event for event in generate_events))
+        self.assertTrue(any("eta_seconds" in event for event in events[1:]))
+
+
+class StreamingServerTests(unittest.TestCase):
+    def test_analyze_endpoint_streams_progress_and_final_result(self) -> None:
+        from engine.server import AiRequestHandler, DEFAULT_TOKEN
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), AiRequestHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        try:
+            with patch.dict(os.environ, {"AI_DISABLE_HISTORY": "1"}):
+                connection = HTTPConnection(
+                    "127.0.0.1", server.server_address[1], timeout=15
+                )
+                body = SAMPLE_TEXT.encode("utf-8")
+                connection.request(
+                    "POST",
+                    "/analyze",
+                    body=body,
+                    headers={
+                        "Content-Type": "application/octet-stream",
+                        "Content-Length": str(len(body)),
+                        "X-AI-Token": DEFAULT_TOKEN,
+                        "X-Filename": "penjumlahan.txt",
+                        "X-Question-Count": "3",
+                        "X-Stream-Progress": "1",
+                    },
+                )
+                response = connection.getresponse()
+                events = [
+                    json.loads(line)
+                    for line in response.read().decode("utf-8").splitlines()
+                    if line.strip()
+                ]
+                connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        self.assertEqual(response.status, 200)
+        self.assertIn("application/x-ndjson", response.getheader("Content-Type"))
+        progress_events = [
+            event for event in events if event.get("type") == "progress"
+        ]
+        self.assertGreater(len(progress_events), 5)
+        self.assertEqual(events[-1]["type"], "result")
+        self.assertEqual(len(events[-1]["result"]["questions"]), 3)
+        percents = [event["percent"] for event in progress_events]
+        self.assertEqual(percents, sorted(percents))
 
 
 if __name__ == "__main__":

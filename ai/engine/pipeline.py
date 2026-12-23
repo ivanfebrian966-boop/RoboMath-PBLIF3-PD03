@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from .classifier import NonMathDocumentError, is_math_document
 from .dataset import DatasetCatalog
@@ -15,10 +17,15 @@ from .history import (
     record_history,
 )
 from .mathfacts import extract_arithmetic_facts
+from .progress import ProgressReporter
 from .question_generator import QuestionGenerator
 from .summarizer import summarize
 
 ENGINE_VERSION = "algokids-extractive-v1"
+
+
+def _looks_like_pdf(data: bytes, filename: str) -> bool:
+    return Path(filename).suffix.lower() == ".pdf" or b"%PDF-" in data[:1024]
 
 
 def analyze_document(
@@ -35,11 +42,17 @@ def analyze_document(
     assume_math: bool = False,
     history_path: Path | str | None = None,
     use_history: bool = True,
+    progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict:
     """Menganalisis satu dokumen dan mengembalikan hasil terstruktur."""
     count = max(1, min(20, question_count))
-    document: ExtractedDocument = extract_document(data, filename)
+    reporter = ProgressReporter(progress, is_pdf=_looks_like_pdf(data, filename))
+    report = reporter.emit if progress is not None else None
 
+    reporter.begin("read", "Membuka dan membaca dokumen...")
+    document: ExtractedDocument = extract_document(data, filename, report=report)
+
+    reporter.begin("classify", "Memeriksa apakah dokumen materi matematika SD...")
     if not assume_math:
         is_math, confidence = is_math_document(document.text)
         if not is_math:
@@ -47,12 +60,26 @@ def analyze_document(
                 f"Dokumen ini terdeteksi bukan materi atau soal Matematika SD (keyakinan MTK: {confidence:.0%}). "
                 "RoboMath hanya memproses dokumen Matematika."
             )
+    reporter.emit("classify", 1.0, "Materi matematika SD terdeteksi")
 
+    reporter.begin("summarize", "Meringkas materi dan menemukan konsep kunci...")
     summary = summarize(document.text, sentence_count=max(8, count + 3))
+    reporter.emit("summarize", 0.6, "Memverifikasi fakta bilangan pada materi...")
     facts = extract_arithmetic_facts(document.text)
+    reporter.emit("summarize", 1.0, "Ringkasan materi selesai disusun")
 
+    reporter.begin("detect", "Mencocokkan materi dengan dataset kurikulum...")
     catalog = DatasetCatalog(dataset_path)
     detection = catalog.detect(document.text, summary.key_concepts, grade)
+    reporter.emit(
+        "detect",
+        1.0,
+        (
+            f"Materi terdeteksi: {detection.material}"
+            if detection.material_matched
+            else "Materi belum cocok dengan dataset kurikulum"
+        ),
+    )
 
     history: set[str] = set()
     key = ""
@@ -70,16 +97,53 @@ def analyze_document(
         difficulty=difficulty,
         history=history,
     )
-    questions = (
-        generator.generate(
-            detection.blueprints, count, detection.grade, detection.material
+    def report_question(current: int, total: int) -> None:
+        reporter.emit(
+            "generate",
+            current / max(1, total),
+            f"Menyusun soal {current} dari {total}...",
+            current=current,
+            total=total,
+            unit="soal",
         )
-        if detection.material_matched
-        else generator.generate_source_drafts(
-            count, detection.grade, detection.material
-        )
-    )
 
+    question_progress = report_question if progress is not None else None
+
+    if detection.material_matched:
+        reporter.begin("generate", f"Menyusun {count} butir soal...")
+        questions = generator.generate(
+            detection.blueprints,
+            count,
+            detection.grade,
+            detection.material,
+            progress=question_progress,
+        )
+        reporter.emit(
+            "generate",
+            1.0,
+            f"{len(questions)} butir soal selesai disusun",
+            current=len(questions),
+            total=count,
+            unit="soal",
+        )
+    else:
+        reporter.begin("generate", f"Menyusun {count} butir soal draf...")
+        questions = generator.generate_source_drafts(
+            count,
+            detection.grade,
+            detection.material,
+            progress=question_progress,
+        )
+        reporter.emit(
+            "generate",
+            1.0,
+            f"{len(questions)} butir soal draf selesai disusun",
+            current=len(questions),
+            total=count,
+            unit="soal",
+        )
+
+    reporter.begin("finalize", "Memeriksa hasil dan mencatat riwayat variasi soal...")
     if key and questions:
         record_history(
             key,
@@ -113,6 +177,8 @@ def analyze_document(
         warnings.append(
             "Variasi soal untuk dokumen ini sudah banyak dipakai; sebagian soal mungkin mengulang materi yang sama."
         )
+
+    reporter.emit("finalize", 1.0, "Analisis dokumen selesai")
 
     return {
         "engine": ENGINE_VERSION,

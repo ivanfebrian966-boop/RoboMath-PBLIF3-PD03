@@ -89,6 +89,97 @@ class PythonDocumentSummarizerTest extends TestCase
         });
     }
 
+    public function test_streamed_python_progress_is_forwarded_to_browser(): void
+    {
+        config()->set('services.ai.provider', 'openai');
+        config()->set('services.ai.quiz_generator', 'python');
+        Http::preventStrayRequests();
+
+        $events = [
+            [
+                'type' => 'progress',
+                'phase' => 'read',
+                'stage' => 'Membaca dokumen',
+                'label' => 'Membaca halaman 2 dari 2',
+                'percent' => 15,
+                'current' => 2,
+                'total' => 2,
+                'unit' => 'halaman',
+                'speed' => 1.5,
+                'eta_seconds' => 12,
+                'elapsed_ms' => 800,
+            ],
+            [
+                'type' => 'progress',
+                'phase' => 'generate',
+                'stage' => 'Menyusun soal',
+                'label' => 'Menyusun soal 5 dari 5...',
+                'percent' => 90,
+                'current' => 5,
+                'total' => 5,
+                'unit' => 'soal',
+                'speed' => 0.8,
+                'eta_seconds' => 4,
+                'elapsed_ms' => 2400,
+            ],
+            ['type' => 'result', 'result' => $this->pythonPayload()],
+        ];
+        $body = implode("\n", array_map(
+            static fn (array $event): string => json_encode($event, JSON_UNESCAPED_UNICODE),
+            $events
+        ))."\n";
+
+        Http::fake([
+            'http://127.0.0.1:8765/analyze' => Http::response($body, 200, [
+                'Content-Type' => 'application/x-ndjson; charset=utf-8',
+            ]),
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $file = UploadedFile::fake()->createWithContent('penjumlahan.txt', $this->materialText());
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.document-summarizer.summarize'),
+            [
+                'document_file' => $file,
+                'custom_title' => 'Penjumlahan Sampai 10',
+            ],
+            [
+                'Accept' => 'application/x-ndjson',
+                'X-Stream-Progress' => '1',
+            ]
+        );
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+
+        $lines = array_values(array_filter(explode("\n", trim((string) $response->streamedContent()))));
+        $streamEvents = array_map(
+            static fn (string $line): array => json_decode($line, true),
+            $lines
+        );
+
+        $progressEvents = array_values(array_filter(
+            $streamEvents,
+            static fn (array $event): bool => ($event['type'] ?? null) === 'progress'
+        ));
+        $this->assertNotEmpty($progressEvents);
+        $this->assertContains('Membaca halaman 2 dari 2', array_column($progressEvents, 'label'));
+        $this->assertContains('Menyusun soal 5 dari 5...', array_column($progressEvents, 'label'));
+
+        $percents = array_map(static fn (array $event): float => (float) $event['percent'], $progressEvents);
+        $sortedPercents = $percents;
+        sort($sortedPercents);
+        $this->assertSame($sortedPercents, $percents);
+        $this->assertSame(100.0, end($percents));
+
+        $resultEvent = end($streamEvents);
+        $this->assertSame('result', $resultEvent['type']);
+        $this->assertTrue($resultEvent['result']['success']);
+        $this->assertSame(5, $resultEvent['result']['quiz_count']);
+        $this->assertSame('selesai', DocumentSummary::firstOrFail()->status);
+    }
+
     public function test_python_engine_rejects_unsupported_upload_format(): void
     {
         Http::preventStrayRequests();
