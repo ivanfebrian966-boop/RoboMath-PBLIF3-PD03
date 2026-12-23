@@ -34,7 +34,10 @@ class MathDatasetService
      */
     public function all(): array
     {
-        return Cache::remember('math_dataset_rows', $this->cacheTtl, fn () => $this->parseXlsx());
+        return Cache::remember('math_dataset_rows_grade3_v1', $this->cacheTtl, fn () => array_values(array_filter(
+            $this->parseXlsx(),
+            fn (array $row): bool => strtolower(trim($row['Grade'] ?? '')) === 'grade 3'
+        )));
     }
 
     /**
@@ -44,7 +47,7 @@ class MathDatasetService
      */
     public function materials(): array
     {
-        return Cache::remember('math_dataset_materials', $this->cacheTtl, function () {
+        return Cache::remember('math_dataset_materials_grade3_v1', $this->cacheTtl, function () {
             $materials = array_unique(array_column($this->all(), 'Material'));
             sort($materials);
 
@@ -59,7 +62,7 @@ class MathDatasetService
      */
     public function materialsByGrade(): array
     {
-        return Cache::remember('math_dataset_by_grade', $this->cacheTtl, function () {
+        return Cache::remember('math_dataset_by_grade_grade3_v1', $this->cacheTtl, function () {
             $grouped = [];
 
             foreach ($this->all() as $row) {
@@ -82,19 +85,18 @@ class MathDatasetService
     }
 
     /**
-     * Build a formatted string listing all valid math topics for injection into AI prompts.
+     * Build the Grade 3 book topics for injection into AI prompts.
      */
     public function buildTopicListForPrompt(): string
     {
-        $byGrade = $this->materialsByGrade();
+        $chapters = config('curriculum.chapters', []);
+        $lines = ['Kelas 3 SD:'];
 
-        if (empty($byGrade)) {
-            return 'matematika SD kelas 1–6 (operasi hitung, geometri, pecahan, data, dll.)';
-        }
-
-        $lines = [];
-        foreach ($byGrade as $grade => $topics) {
-            $lines[] = "  • {$grade}: ".implode(', ', $topics);
+        foreach ($chapters as $chapter) {
+            $lines[] = '- '.$chapter['title'];
+            foreach ($chapter['subtopics'] as $subtopic) {
+                $lines[] = '  - '.$subtopic;
+            }
         }
 
         return implode("\n", $lines);
@@ -124,7 +126,7 @@ class MathDatasetService
         ];
 
         // Build keyword list from dataset materials (cached alongside dataset)
-        $datasetKeywords = Cache::remember('math_dataset_keywords', $this->cacheTtl, function () {
+        $datasetKeywords = Cache::remember('math_dataset_keywords_grade3_v1', $this->cacheTtl, function () {
             $keywords = [];
             foreach ($this->materials() as $material) {
                 $words = preg_split('/[\s,\-\/]+/u', mb_strtolower($material), -1, PREG_SPLIT_NO_EMPTY);
@@ -190,10 +192,12 @@ class MathDatasetService
      */
     public function flushCache(): void
     {
-        Cache::forget('math_dataset_rows');
+        Cache::forget('math_dataset_rows_grade3_v1');
         Cache::forget('math_dataset_materials');
+        Cache::forget('math_dataset_materials_grade3_v1');
         Cache::forget('math_dataset_by_grade');
-        Cache::forget('math_dataset_keywords');
+        Cache::forget('math_dataset_by_grade_grade3_v1');
+        Cache::forget('math_dataset_keywords_grade3_v1');
     }
 
     /**

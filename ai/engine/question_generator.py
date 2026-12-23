@@ -19,6 +19,7 @@ from .numberfacts import (
 )
 from .summarizer import (
     Summary,
+    content_tokens,
     find_source_sentence,
     garbled_token_ratio,
     split_sentences,
@@ -52,38 +53,37 @@ NOUN_CANDIDATES = (
     "balon", "kue", "bola", "bunga", "mobil",
 )
 STORY_NAMES = ("Ani", "Budi", "Siti", "Doni", "Rina", "Bayu", "Lina", "Fajar")
-UNIT_CONCEPTS = frozenset(
-    {
-        "meter",
-        "sentimeter",
-        "milimeter",
-        "kilometer",
-        "kilogram",
-        "gram",
-        "jam",
-        "menit",
-        "rupiah",
-    }
-)
-PLACE_VALUE_CONCEPTS = frozenset({"ratusan", "puluhan", "satuan", "ribuan"})
-PLACE_VALUE_HINTS = (
-    "nilai tempat",
-    "place value",
-    "ratusan",
-    "puluhan",
-    "satuan",
-    "ribuan",
-)
-MEASUREMENT_HINTS = (
-    "panjang",
-    "berat",
-    "waktu",
-    "pengukuran",
-    "ukur",
-    "jarak",
-    "uang",
-    "satuan",
-)
+MATERIAL_CONCEPT_HINTS = {
+    "whole numbers up to 1000": (
+        "bilangan", "cacah", "lambang", "angka", "nilai tempat", "ratusan",
+        "puluhan", "satuan", "ribuan", "penjumlahan", "pengurangan",
+        "perkalian", "pembagian", "mengurutkan", "membandingkan",
+    ),
+    "mathematical sentence": (
+        "kalimat matematika", "penjumlahan", "pengurangan", "bilangan cacah",
+        "persamaan", "operasi",
+    ),
+    "measurement of length and weight": (
+        "panjang", "berat", "pengukuran", "satuan", "meter", "sentimeter",
+        "kilometer", "kilogram", "gram",
+    ),
+    "elements of 2-dimensional shapes": (
+        "bangun datar", "sisi", "sudut", "garis", "tegak lurus", "sejajar",
+    ),
+    "data presentation in tables": (
+        "data", "tabel", "penyajian", "menyajikan", "frekuensi",
+        "mengurutkan", "membandingkan",
+    ),
+}
+MATERIAL_EXCLUDED_CONCEPT_HINTS = {
+    "whole numbers up to 1000": (
+        "pecahan", "desimal", "rasio", "luas", "waktu", "uang", "kpk", "fpb",
+    ),
+    "mathematical sentence": ("perkalian", "pembagian", "pecahan", "desimal"),
+    "measurement of length and weight": ("luas", "volume", "waktu", "jam", "uang"),
+    "elements of 2-dimensional shapes": ("luas", "keliling", "volume"),
+    "data presentation in tables": ("diagram", "median", "modus", "rata-rata", "piktogram"),
+}
 DEFINITION_CUES = (
     "adalah",
     "ialah",
@@ -275,6 +275,7 @@ class QuestionGenerator:
         self._rng = random.Random(self._resolve_seed(seed))
         self._number_mode = False
         self._active_concepts = self.concepts
+        self._active_material = ""
 
     @staticmethod
     def _resolve_seed(seed: int | str | None) -> int:
@@ -335,6 +336,7 @@ class QuestionGenerator:
 
         concepts = self._order_concepts(self._concepts_for_material(material))
         self._active_concepts = concepts
+        self._active_material = material.lower()
         self._number_mode = self._uses_number_questions(material)
         ordered_blueprints = self._order_blueprints(blueprints)
         questions: list[GeneratedQuestion] = []
@@ -394,6 +396,97 @@ class QuestionGenerator:
 
         return questions
 
+    def generate_source_drafts(
+        self, count: int, grade: str, material: str
+    ) -> list[GeneratedQuestion]:
+        """Buat draf cloze terbatas dari istilah yang benar-benar ada di sumber."""
+        source_terms = list(
+            dict.fromkeys(
+                [
+                    *self._order_concepts(self.concepts),
+                    *content_tokens(" ".join(self.source_sentences)),
+                ]
+            )
+        )
+        questions: list[GeneratedQuestion] = []
+        seen: set[str] = set()
+
+        for concept in source_terms:
+            if len(questions) >= count:
+                break
+
+            if len(concept) < 3:
+                continue
+
+            concept_pattern = re.compile(
+                rf"(?<!\w){re.escape(concept)}(?!\w)", re.IGNORECASE
+            )
+            source = next(
+                (
+                    sentence
+                    for sentence in self.source_sentences
+                    if concept_pattern.search(sentence)
+                    and len(sentence) <= 280
+                    and not META_SENTENCE_PATTERN.match(sentence.strip())
+                    and garbled_token_ratio(sentence) <= 0.5
+                ),
+                "",
+            )
+            if not source:
+                continue
+
+            distractors: list[str] = []
+            seen_distractors: set[str] = set()
+            concept_tokens = set(content_tokens(concept))
+            for candidate in source_terms:
+                if candidate.casefold() == concept.casefold():
+                    continue
+                if concept_tokens.intersection(content_tokens(candidate)):
+                    continue
+                candidate_key = candidate.casefold()
+                if candidate_key in seen_distractors:
+                    continue
+                seen_distractors.add(candidate_key)
+                distractors.append(candidate)
+                if len(distractors) == 3:
+                    break
+
+            if len(distractors) < 3:
+                continue
+
+            question_text = concept_pattern.sub("_____", source)
+            if question_text.casefold() in seen:
+                continue
+            seen.add(question_text.casefold())
+
+            options = [concept, *distractors]
+            self._rng.shuffle(options)
+            questions.append(
+                GeneratedQuestion(
+                    number=len(questions) + 1,
+                    grade=grade,
+                    material=material,
+                    blueprint={
+                        "question_form": "Koneksi",
+                        "question_context": "Non-kontekstual",
+                        "answer_form": "Tertutup",
+                        "cognitive_level": "Memahami",
+                        "evidence": "Istilah diambil langsung dari dokumen",
+                    },
+                    question=(
+                        "Lengkapi kalimat sumber berikut dengan istilah yang tepat: "
+                        f'"{question_text}"'
+                    ),
+                    options=options,
+                    answer=concept,
+                    explanation=f"Kunci diambil dari kalimat sumber: {source}",
+                    source=source,
+                    needs_review=True,
+                )
+            )
+
+        return questions
+
     def _exam_questions(
         self,
         count: int,
@@ -404,7 +497,20 @@ class QuestionGenerator:
     ) -> list[GeneratedQuestion]:
         """Susun soal baru mengikuti pola butir ujian pada dokumen."""
         questions: list[GeneratedQuestion] = []
-        solved_items = self.exam.solved
+        excluded_hints = MATERIAL_EXCLUDED_CONCEPT_HINTS.get(material.lower(), ())
+        allowed_hints = MATERIAL_CONCEPT_HINTS.get(material.lower(), ())
+        solved_items = [
+            solved
+            for solved in self.exam.solved
+            if not any(
+                hint in solved.item.stem.lower()
+                for hint in excluded_hints
+            )
+            and (
+                material.lower() == "whole numbers up to 1000"
+                or any(hint in solved.item.stem.lower() for hint in allowed_hints)
+            )
+        ]
         per_item = max(4, math.ceil(count / max(1, len(solved_items))) + 2)
 
         for _round in range(12):
@@ -555,21 +661,16 @@ class QuestionGenerator:
 
     def _concepts_for_material(self, material: str) -> list[str]:
         lowered = material.lower()
-        if any(hint in lowered for hint in MEASUREMENT_HINTS):
-            return self.concepts
-
+        hints = MATERIAL_CONCEPT_HINTS.get(lowered, ())
+        excluded_hints = MATERIAL_EXCLUDED_CONCEPT_HINTS.get(lowered, ())
         filtered = [
             concept
             for concept in self.concepts
-            if concept not in UNIT_CONCEPTS
+            if any(hint in concept.lower() for hint in hints)
+            and not any(hint in concept.lower() for hint in excluded_hints)
         ]
-        if not any(hint in lowered for hint in PLACE_VALUE_HINTS):
-            filtered = [
-                concept
-                for concept in filtered
-                if concept not in PLACE_VALUE_CONCEPTS
-            ]
-        return filtered or self.concepts
+
+        return filtered or [material]
 
     @staticmethod
     def _ordered_arithmetic_facts(facts: list[ArithmeticFact]) -> list[ArithmeticFact]:
@@ -1297,6 +1398,9 @@ class QuestionGenerator:
     def _concept_options(self, correct: str, concept: str) -> list[str]:
         """Gunakan penjelasan konsep lain sebagai pengecoh yang masih dari materi."""
         candidates: list[str] = []
+        excluded_hints = MATERIAL_EXCLUDED_CONCEPT_HINTS.get(
+            self._active_material, ()
+        )
         concept_pattern = re.compile(rf"\b{re.escape(concept)}\b", re.IGNORECASE)
         for other in self._active_concepts:
             if other == concept:
@@ -1318,6 +1422,8 @@ class QuestionGenerator:
             # pengantar. Kalimat lain tetap dipakai bila jumlahnya kurang.
             for require_cue in (True, False):
                 for sentence in self.source_sentences:
+                    if any(hint in sentence.lower() for hint in excluded_hints):
+                        continue
                     if require_cue and not self._has_definition_cue(sentence):
                         continue
                     if concept_pattern.search(sentence):
@@ -1347,7 +1453,12 @@ class QuestionGenerator:
 
     def _statement_options(self, concept: str) -> tuple[str, list[str], str]:
         statements: list[str] = []
+        excluded_hints = MATERIAL_EXCLUDED_CONCEPT_HINTS.get(
+            self._active_material, ()
+        )
         for candidate in self.sentences:
+            if any(hint in candidate.lower() for hint in excluded_hints):
+                continue
             statement = self._shorten(candidate)
             if statement not in statements:
                 statements.append(statement)

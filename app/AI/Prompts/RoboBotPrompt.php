@@ -15,12 +15,7 @@ class RoboBotPrompt
     {
         $userName = $user?->name ?? 'Anak Pintar';
 
-        // Load the topic inventory from the Excel dataset (cached 24h)
-        try {
-            $topicList = app(MathDatasetService::class)->buildTopicListForPrompt();
-        } catch (\Throwable) {
-            $topicList = 'matematika SD kelas 1–6 (operasi hitung, geometri, pecahan, data, dll.)';
-        }
+        $topicList = app(MathDatasetService::class)->buildTopicListForPrompt();
 
         return <<<PROMPT
 Kamu adalah RoboBot 🤖, asisten belajar matematika yang ramah, seru, dan edukatif untuk anak-anak Sekolah Dasar di aplikasi RoboMath.

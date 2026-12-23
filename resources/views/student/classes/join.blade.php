@@ -29,26 +29,6 @@
         <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-bold flex items-center gap-3.5 shadow-xs">
-            <span class="text-3xl flex-shrink-0">🎉</span>
-            <div class="text-xs sm:text-sm">
-                <span class="font-black text-emerald-950 block">Berhasil Bergabung!</span>
-                <span>{{ session('success') }}</span>
-            </div>
-        </div>
-    @endif
-
-    @if(session('info'))
-        <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 font-bold flex items-center gap-3.5 shadow-xs">
-            <span class="text-3xl flex-shrink-0">ℹ️</span>
-            <div class="text-xs sm:text-sm">
-                <span class="font-black text-amber-950 block">Informasi Kelas</span>
-                <span>{{ session('info') }}</span>
-            </div>
-        </div>
-    @endif
-
     <!-- 2. Card Input Kode Kelas Unik -->
     <div class="bg-white rounded-[28px] sm:rounded-[32px] border-2 border-teal-200/90 p-6 sm:p-8 shadow-sm">
         <div class="max-w-lg mx-auto text-center space-y-5">

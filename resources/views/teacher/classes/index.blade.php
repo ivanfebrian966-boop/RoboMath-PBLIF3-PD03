@@ -54,26 +54,6 @@
         </div>
     </div>
 
-    {{-- Success Alert (dipertahankan untuk test) --}}
-    @if(session('class_created'))
-    <div role="alert" class="p-5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <span class="text-3xl" aria-hidden="true">✅</span>
-        <div class="flex-1">
-            <p class="font-extrabold">Kelas {{ session('class_created.name') }} berhasil dibuat!</p>
-            <p class="text-sm text-emerald-800 mt-1">Bagikan kode ini kepada siswa agar mereka bisa bergabung:</p>
-        </div>
-        <div class="font-mono bg-white border-2 border-emerald-300 text-emerald-800 text-xl font-black tracking-widest rounded-2xl px-5 py-3">
-            {{ session('class_created.code') }}
-        </div>
-    </div>
-    @endif
-
-    @if(session('success'))
-    <div role="alert" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-sm font-semibold">
-        {{ session('success') }}
-    </div>
-    @endif
-
     {{-- Filter Bar & Search Container Putih --}}
     <div class="bg-white rounded-full border border-slate-200/80 p-2 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         {{-- Filter Buttons --}}

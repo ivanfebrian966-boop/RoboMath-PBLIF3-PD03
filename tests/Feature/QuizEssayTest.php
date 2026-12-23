@@ -292,8 +292,8 @@ class QuizEssayTest extends TestCase
         for ($number = 1; $number <= $count; $number++) {
             $questions[] = [
                 'number' => $number,
-                'grade' => 'Grade 1',
-                'material' => 'Addition up to 10',
+                'grade' => 'Grade 3',
+                'material' => 'Addition up to 100',
                 'blueprint' => [],
                 'type' => 'essay',
                 'question' => "Jelaskan cara menyelesaikan soal penjumlahan nomor {$number}.",
@@ -307,7 +307,7 @@ class QuizEssayTest extends TestCase
 
         return [
             'engine' => 'algokids-extractive-v1',
-            'detected' => ['grade' => 'Grade 1', 'material' => 'Addition up to 10'],
+            'detected' => ['grade' => 'Grade 3', 'material' => 'Addition up to 100'],
             'summary' => [
                 'sentences' => ['Penjumlahan menggabungkan bilangan.'],
                 'key_concepts' => ['penjumlahan', 'bilangan'],
@@ -322,8 +322,8 @@ class QuizEssayTest extends TestCase
     {
         $this->seed();
 
-        $student = User::where('role', 'siswa')->first();
-        $topic = Topic::first();
+        $student = User::where('email', 'siswa@robomath.id')->firstOrFail();
+        $topic = Topic::where('slug', 'bilangan-cacah-sampai-1000')->firstOrFail();
 
         $quiz = Quiz::create([
             'topic_id' => $topic->id,
@@ -335,6 +335,7 @@ class QuizEssayTest extends TestCase
             'difficulty' => 'mudah',
             'points' => 10,
             'is_active' => true,
+            'review_status' => 'approved',
         ]);
 
         $response = $this->actingAs($student)->postJson(route('siswa.quiz.submit'), [
@@ -394,7 +395,7 @@ class QuizEssayTest extends TestCase
             'title' => 'Topik Kelas Lain',
             'slug' => 'topik-kelas-lain',
             'description' => 'Tidak ditugaskan ke kelas siswa.',
-            'kelas_level' => 1,
+            'kelas_level' => 3,
             'order' => 99,
             'category' => 'pola',
             'is_active' => true,

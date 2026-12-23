@@ -8,7 +8,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-white/20 text-white font-extrabold text-xs px-3 py-1 rounded-full uppercase">Koleksi Bintang Prestasi</span>
             <h1 class="text-3xl sm:text-4xl font-black">Lencana & Level Prestasi 🏆</h1>
-            <p class="text-amber-100 font-semibold text-base">Kumpulkan semua lencana dengan rajin membaca dan berlatih!</p>
+            <p class="text-amber-100 font-semibold text-base">Tuntaskan materi dan latihan matematika untuk membuka lencana.</p>
         </div>
 
         <div class="bg-white text-slate-800 p-6 rounded-3xl shadow-xl text-center space-y-2 min-w-[200px] border-4 border-amber-200">
@@ -23,7 +23,7 @@
 
     <!-- Badges Grid -->
     <div class="space-y-4">
-        <h2 class="text-2xl font-black text-slate-800">Daftar Lencana Bintang 🌟</h2>
+        <h2 class="text-2xl font-black text-slate-800">Lencana Matematika 🌟</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             @foreach($allBadges as $badge)

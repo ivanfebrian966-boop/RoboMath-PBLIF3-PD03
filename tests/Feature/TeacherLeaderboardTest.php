@@ -20,32 +20,32 @@ class TeacherLeaderboardTest extends TestCase
             'name' => 'Siswa Pantauan',
             'email' => 'pantauan@example.test',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
             'total_score' => 250,
         ]);
         $runnerUp = User::factory()->create([
             'name' => 'Siswa Posisi Dua',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
             'total_score' => 100,
         ]);
         $otherStudent = User::factory()->create([
             'name' => 'Siswa Guru Lain',
             'email' => 'guru-lain@example.test',
             'role' => 'siswa',
-            'kelas' => 4,
+            'kelas' => 3,
         ]);
         $teacherClass = ClassRoom::create([
             'teacher_id' => $teacher->id,
             'name' => 'Kelas Pantauan',
             'code' => Str::upper(Str::random(8)),
-            'kelas_level' => 4,
+            'kelas_level' => 3,
         ]);
         $otherClass = ClassRoom::create([
             'teacher_id' => $otherTeacher->id,
             'name' => 'Kelas Guru Lain',
             'code' => Str::upper(Str::random(8)),
-            'kelas_level' => 4,
+            'kelas_level' => 3,
         ]);
         $teacherClass->students()->attach($student->id);
         $teacherClass->students()->attach($runnerUp->id);

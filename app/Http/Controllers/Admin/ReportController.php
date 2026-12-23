@@ -6,14 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\SimpleXlsxExporter;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        $kelasFilter = $request->query('kelas', 'all');
-        $periodFilter = $request->query('period', 'all'); // all, week, month
+        $filters = $request->validate([
+            'kelas' => ['sometimes', Rule::in(['all', '3'])],
+            'period' => ['sometimes', Rule::in(['all', 'week', 'month'])],
+        ]);
+        $kelasFilter = $filters['kelas'] ?? 'all';
+        $periodFilter = $filters['period'] ?? 'all';
 
         $query = User::where('role', 'siswa')->where('is_active', true);
 
@@ -53,8 +58,12 @@ class ReportController extends Controller
 
     public function export(Request $request): BinaryFileResponse
     {
-        $kelasFilter = $request->query('kelas', 'all');
-        $periodFilter = $request->query('period', 'all');
+        $filters = $request->validate([
+            'kelas' => ['sometimes', Rule::in(['all', '3'])],
+            'period' => ['sometimes', Rule::in(['all', 'week', 'month'])],
+        ]);
+        $kelasFilter = $filters['kelas'] ?? 'all';
+        $periodFilter = $filters['period'] ?? 'all';
 
         $query = User::where('role', 'siswa')->where('is_active', true);
         if ($kelasFilter !== 'all') {

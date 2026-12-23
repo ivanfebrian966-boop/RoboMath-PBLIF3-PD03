@@ -112,9 +112,9 @@
                             class="w-full rounded-full border border-[#E8E1D5] bg-[#FAF8F4] px-5 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-[#056B48] focus:ring-2 focus:ring-emerald-100"
                             required>
                             <option value="">Pilih Tingkat Kelas</option>
-                            @for($i = 1; $i <= 6; $i++)
+                            @foreach([3] as $i)
                                 <option value="{{ $i }}" {{ old('kelas_level') == $i ? 'selected' : '' }}>Kelas {{ $i }} SD</option>
-                            @endfor
+                            @endforeach
                         </select>
                         @error('kelas_level')
                             <p class="text-rose-500 text-xs font-bold mt-1">{{ $message }}</p>

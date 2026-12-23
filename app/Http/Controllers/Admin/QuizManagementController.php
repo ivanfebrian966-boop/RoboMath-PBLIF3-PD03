@@ -31,14 +31,14 @@ class QuizManagementController extends Controller
         }
 
         $quizzes = $query->paginate(20);
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
 
         return view('admin.quizzes.index', compact('quizzes', 'topics', 'topicFilter', 'typeFilter'));
     }
 
     public function create()
     {
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
         $lessons = Lesson::with('topic')->orderBy('topic_id')->orderBy('order')->get();
 
         return view('admin.quizzes.create', compact('topics', 'lessons'));
@@ -49,7 +49,7 @@ class QuizManagementController extends Controller
         $isEssay = in_array($request->input('type'), ['essay', 'uraian']);
 
         $rules = [
-            'topic_id' => ['required', 'exists:topik,id'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
             'lesson_id' => ['nullable', 'exists:lessons,id'],
             'type' => ['required', 'in:pilihan_ganda,drag_drop,cerita_logika,essay'],
             'question' => ['required', 'string'],
@@ -81,7 +81,7 @@ class QuizManagementController extends Controller
 
     public function edit(Quiz $quiz)
     {
-        $topics = Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get();
+        $topics = Topic::where('is_active', true)->where('kelas_level', 3)->orderBy('order')->get();
         $lessons = Lesson::with('topic')->orderBy('topic_id')->orderBy('order')->get();
 
         return view('admin.quizzes.edit', compact('quiz', 'topics', 'lessons'));
@@ -92,7 +92,7 @@ class QuizManagementController extends Controller
         $isEssay = in_array($request->input('type'), ['essay', 'uraian']);
 
         $rules = [
-            'topic_id' => ['required', 'exists:topik,id'],
+            'topic_id' => ['required', 'exists:topik,id,kelas_level,3'],
             'lesson_id' => ['nullable', 'exists:lessons,id'],
             'type' => ['required', 'in:pilihan_ganda,drag_drop,cerita_logika,essay'],
             'question' => ['required', 'string'],
@@ -319,7 +319,7 @@ PROMPT;
             'difficulty' => $difficulty,
             'history_key' => 'topic-'.$topic->id,
         ];
-        $grade = 'Grade '.($topic->kelas_level ?? 1);
+        $grade = 'Grade '.($topic->kelas_level ?? 3);
 
         try {
             // Teks hasil unggah kadang hanya berisi header/footer (PDF hasil

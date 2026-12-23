@@ -44,15 +44,15 @@
         <a href="{{ route('guru.leaderboard', ['kelas' => 'all']) }}"
            @if($kelasFilter === 'all') aria-current="page" @endif
            class="rounded-full border px-3.5 py-1.5 text-[10px] font-black transition {{ $kelasFilter === 'all' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50' }}">
-            Semua kelas
+            Semua Siswa Kelas 3 SD
         </a>
-        @for($k = 1; $k <= 6; $k++)
+        @foreach([3] as $k)
             <a href="{{ route('guru.leaderboard', ['kelas' => $k]) }}"
                @if((string) $kelasFilter === (string) $k) aria-current="page" @endif
                class="rounded-full border px-3.5 py-1.5 text-[10px] font-black transition {{ (string) $kelasFilter === (string) $k ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50' }}">
                 Kelas {{ $k }}
             </a>
-        @endfor
+        @endforeach
     </nav>
 
     <div class="grid grid-cols-1 items-start gap-3 sm:gap-4 md:grid-cols-[minmax(0,1.8fr)_minmax(230px,1fr)]">

@@ -31,18 +31,13 @@
 
         <!-- Area Konten Utama -->
         <main class="flex-1 min-w-0" id="main-content">
-            @if(session('success'))
-                <div class="mb-6 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-bold flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 flex-shrink-0 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
+            @include('components.flash-notifications')
 
             @if($errors->any())
-                <div class="mb-6 p-4 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 font-semibold space-y-1 shadow-sm">
+                <div class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
                     @foreach($errors->all() as $error)
                         <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 flex-shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-rose-600 text-[10px] font-black text-white" aria-hidden="true">!</span>
                             {{ $error }}
                         </div>
                     @endforeach

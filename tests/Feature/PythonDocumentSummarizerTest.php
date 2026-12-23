@@ -61,15 +61,15 @@ class PythonDocumentSummarizerTest extends TestCase
 
         $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
             'document_file' => $file,
-            'custom_title' => 'Penjumlahan Sampai 10',
-            'kelas_level' => 1,
+            'custom_title' => 'Penjumlahan Bilangan Cacah sampai 100',
+            'kelas_level' => 3,
         ]);
 
         $response->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('quiz_count', 5)
             ->assertJsonPath('status', 'selesai')
-            ->assertJsonPath('title', 'Penjumlahan Sampai 10')
+            ->assertJsonPath('title', 'Penjumlahan Bilangan Cacah sampai 100')
             ->assertSee('Ringkasan Materi')
             ->assertSee('Penjumlahan menggabungkan bilangan.');
 
@@ -84,7 +84,7 @@ class PythonDocumentSummarizerTest extends TestCase
                 && $request->hasHeader('X-AI-Token', 'algokids-local-secret')
                 && $request->hasHeader('X-Filename', 'penjumlahan.txt')
                 && $request->hasHeader('X-Question-Count', '5')
-                && $request->hasHeader('X-Grade', 'Grade 1')
+                && $request->hasHeader('X-Grade', 'Grade 3')
                 && str_contains($request->body(), 'Penjumlahan adalah operasi');
         });
     }
@@ -184,14 +184,15 @@ class PythonDocumentSummarizerTest extends TestCase
         $this->assertDatabaseCount('soal', 1);
     }
 
-    public function test_python_engine_does_not_generate_questions_for_unmatched_material(): void
+    public function test_python_engine_saves_source_grounded_drafts_for_unmatched_math_material(): void
     {
         config()->set('services.ai.provider', 'openai');
         config()->set('services.ai.quiz_generator', 'python');
         Http::preventStrayRequests();
-        $payload = $this->pythonPayload(0);
+        $payload = $this->pythonPayload();
         $payload['detected']['material'] = 'bilangan kompleks';
         $payload['detected']['material_matched'] = false;
+        $payload['warnings'][] = 'Materi belum tercakup dalam dataset kurikulum. Soal draf disusun dari dokumen dan perlu ditinjau guru.';
         Http::fake([
             'http://127.0.0.1:8765/analyze' => Http::response($payload, 200),
         ]);
@@ -204,11 +205,16 @@ class PythonDocumentSummarizerTest extends TestCase
             'custom_title' => 'Bilangan Kompleks',
         ]);
 
-        $response->assertUnprocessable()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('rejected', true);
-        $this->assertDatabaseCount('soal', 0);
-        $this->assertSame('gagal', DocumentSummary::firstOrFail()->status);
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('quiz_count', 5);
+        $this->assertStringContainsString('perlu ditinjau guru', $response->json('summary_markdown'));
+
+        $summary = DocumentSummary::firstOrFail();
+        $topic = $summary->topics()->firstOrFail();
+        $this->assertSame('selesai', $summary->status);
+        $this->assertStringContainsString('perlu ditinjau guru', $topic->description);
+        $this->assertSame(5, $topic->quizzes()->where('review_status', 'pending')->count());
     }
 
     public function test_python_engine_422_returns_validation_error_without_fallback(): void
@@ -317,7 +323,7 @@ class PythonDocumentSummarizerTest extends TestCase
 
     private function materialText(): string
     {
-        return 'Kelas 1 mempelajari penjumlahan bilangan sampai 10. '
+        return 'Kelas 3 mempelajari penjumlahan bilangan cacah sampai 100. '
             .'Penjumlahan adalah operasi menggabungkan dua kumpulan benda menjadi satu kumpulan. '
             .'Contohnya, 3 + 4 = 7. Ani memiliki 3 apel dan mendapat 4 apel lagi sehingga menjadi 7 apel.';
     }
@@ -332,8 +338,8 @@ class PythonDocumentSummarizerTest extends TestCase
         for ($number = 1; $number <= $count; $number++) {
             $questions[] = [
                 'number' => $number,
-                'grade' => 'Grade 1',
-                'material' => 'Addition up to 10',
+                'grade' => 'Grade 3',
+                'material' => 'Addition up to 100',
                 'blueprint' => [
                     'question_form' => 'Reproduksi',
                     'question_context' => 'Kontekstual',
@@ -360,8 +366,8 @@ class PythonDocumentSummarizerTest extends TestCase
             'engine' => 'algokids-extractive-v1',
             'document' => ['filename' => 'penjumlahan.txt', 'extension' => 'txt', 'page_count' => 1],
             'detected' => [
-                'grade' => 'Grade 1',
-                'material' => 'Addition up to 10',
+                'grade' => 'Grade 3',
+                'material' => 'Addition up to 100',
                 'material_matched' => true,
             ],
             'summary' => [
@@ -387,8 +393,8 @@ class PythonDocumentSummarizerTest extends TestCase
         for ($number = 1; $number <= $count; $number++) {
             $questions[] = [
                 'number' => $number,
-                'grade' => 'Grade 1',
-                'material' => 'Addition up to 10',
+                'grade' => 'Grade 3',
+                'material' => 'Addition up to 100',
                 'blueprint' => [
                     'question_form' => 'Reproduksi',
                     'question_context' => 'Kontekstual',
@@ -410,8 +416,8 @@ class PythonDocumentSummarizerTest extends TestCase
             'engine' => 'algokids-extractive-v1',
             'document' => ['filename' => 'penjumlahan.txt', 'extension' => 'txt', 'page_count' => 1],
             'detected' => [
-                'grade' => 'Grade 1',
-                'material' => 'Addition up to 10',
+                'grade' => 'Grade 3',
+                'material' => 'Addition up to 100',
                 'material_matched' => true,
             ],
             'summary' => [

@@ -15,6 +15,7 @@ from xml.sax.saxutils import escape
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from engine.classifier import NonMathDocumentError  # noqa: E402
+from engine.dataset import DatasetCatalog  # noqa: E402
 from engine.exampaper import (  # noqa: E402
     build_variant,
     format_number,
@@ -50,9 +51,9 @@ from engine.ocr import (  # noqa: E402
 from engine.pipeline import analyze_document  # noqa: E402
 from engine.summarizer import extract_key_concepts, summarize  # noqa: E402
 
-SAMPLE_TEXT = """Penjumlahan sampai 10
+SAMPLE_TEXT = """Penjumlahan sampai 100
 
-Kelas 1 mempelajari penjumlahan bilangan sampai 10. Penjumlahan adalah operasi \
+Kelas 3 mempelajari penjumlahan bilangan sampai 100. Penjumlahan adalah operasi \
 menggabungkan dua kumpulan benda menjadi satu kumpulan. Contohnya, 3 + 4 = 7. \
 Jadi Ani memiliki 3 apel dan mendapat 4 apel lagi sehingga menjadi 7 apel. \
 Pengurangan adalah operasi mengurangi nilai suatu bilangan. Contoh lain, 9 - 2 = 7. \
@@ -98,6 +99,39 @@ A. 6
 B. 7
 C. 8
 D. 9
+"""
+
+SAMPLE_GRADE_THREE_EXAM = """Latihan Bilangan Cacah Kelas 3
+
+1. Hasil penjumlahan bilangan cacah 24 + 15 adalah....
+A. 39
+B. 38
+C. 40
+D. 41
+
+2. Hasil pengurangan bilangan cacah 67 - 25 adalah....
+A. 32
+B. 42
+C. 52
+D. 92
+
+3. Hasil perkalian bilangan cacah 6 * 7 adalah....
+A. 36
+B. 40
+C. 42
+D. 48
+
+4. Hasil penjumlahan bilangan cacah 35 + 42 adalah....
+A. 67
+B. 77
+C. 87
+D. 97
+
+5. Hasil pengurangan bilangan cacah 90 - 36 adalah....
+A. 44
+B. 54
+C. 64
+D. 74
 """
 
 
@@ -494,6 +528,53 @@ class ExamPaperTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_only_grade_three_book_topics_are_detected(self) -> None:
+        catalog = DatasetCatalog()
+        chapters = {
+            "Bab 1: Bilangan Cacah sampai 1.000. Nilai tempat, penjumlahan, pengurangan, perkalian, dan pembagian bilangan cacah.": "Whole numbers up to 1000",
+            "Bab 2: Kalimat Matematika berkaitan dengan penjumlahan dan pengurangan bilangan cacah.": "Mathematical sentence",
+            "Bab 3: Pengukuran panjang dan berat dengan satuan baku serta hubungan antarsatuan.": "Measurement of length and weight",
+            "Bab 4: Unsur-unsur bangun datar, sisi, sudut, garis tegak lurus, dan garis sejajar.": "Elements of 2-dimensional shapes",
+            "Bab 5: Penyajian data dalam tabel, mengurutkan dan membandingkan data.": "Data presentation in tables",
+        }
+
+        self.assertEqual({blueprint.grade for blueprint in catalog.blueprints}, {"Grade 3"})
+        for text, expected_material in chapters.items():
+            with self.subTest(material=expected_material):
+                detection = catalog.detect(text, [], requested_grade="Grade 6")
+
+                self.assertEqual(detection.grade, "Grade 3")
+                self.assertEqual(detection.material, expected_material)
+
+    def test_generated_geometry_questions_stay_within_detected_book_topic(self) -> None:
+        material = (
+            "Bab 4: Unsur-Unsur Bangun Datar\n\n"
+            "Sisi pada bangun datar membentuk batas suatu bentuk. Sudut terbentuk "
+            "ketika dua garis bertemu. Garis sejajar tidak pernah berpotongan.\n"
+            "Luas daerah bangun datar dibahas pada materi yang berbeda."
+        )
+
+        result = analyze_document(
+            data=material.encode("utf-8"),
+            filename="unsur-bangun-datar.txt",
+            question_count=5,
+            use_history=False,
+        )
+
+        self.assertEqual(
+            result["detected"]["material"], "Elements of 2-dimensional shapes"
+        )
+        self.assertEqual(len(result["questions"]), 5)
+        question_content = " ".join(
+            question["question"]
+            + " "
+            + question["answer"]
+            + " "
+            + " ".join(question["options"])
+            for question in result["questions"]
+        ).lower()
+        self.assertNotIn("luas", question_content)
+
     def test_generates_questions_from_dataset_blueprints(self) -> None:
         result = analyze_document(
             data=SAMPLE_TEXT.encode("utf-8"),
@@ -502,7 +583,7 @@ class PipelineTests(unittest.TestCase):
             use_history=False,
         )
 
-        self.assertEqual(result["detected"]["grade"], "Grade 1")
+        self.assertEqual(result["detected"]["grade"], "Grade 3")
         self.assertTrue(result["detected"]["material_matched"])
         self.assertEqual(len(result["questions"]), 5)
 
@@ -515,7 +596,7 @@ class PipelineTests(unittest.TestCase):
             any(question["answer"] == "7" for question in result["questions"])
         )
 
-    def test_does_not_generate_questions_when_material_is_not_matched(self) -> None:
+    def test_generates_source_grounded_drafts_for_unmatched_math_material(self) -> None:
         material = (
             "Bilangan kompleks adalah bilangan yang memiliki bagian real dan imajiner. "
             "Bentuk umum bilangan kompleks adalah a + bi, dengan i sebagai akar kuadrat dari -1."
@@ -524,12 +605,54 @@ class PipelineTests(unittest.TestCase):
         result = analyze_document(
             data=material.encode("utf-8"),
             filename="bilangan-kompleks.txt",
+            question_count=5,
             use_history=False,
         )
 
         self.assertFalse(result["detected"]["material_matched"])
-        self.assertEqual(result["questions"], [])
-        self.assertIn("soal tidak dibuat", result["warnings"][0])
+        self.assertEqual(len(result["questions"]), 5)
+        self.assertTrue(all(question["needs_review"] for question in result["questions"]))
+        self.assertTrue(
+            all(
+                len(question["options"]) == 4
+                and question["answer"] in question["options"]
+                for question in result["questions"]
+            )
+        )
+        self.assertTrue(
+            all(
+                question["answer"].lower() in question["source"].lower()
+                for question in result["questions"]
+            )
+        )
+        self.assertNotIn(
+            "pilihan lain",
+            " ".join(
+                option
+                for question in result["questions"]
+                for option in question["options"]
+            ).lower(),
+        )
+        self.assertIn(
+            "perlu ditinjau guru",
+            " ".join(result["warnings"]).lower(),
+        )
+
+    def test_limits_unmatched_drafts_when_document_has_too_few_source_terms(self) -> None:
+        result = analyze_document(
+            data=("Bilangan kompleks merupakan konsep. " * 3).encode(),
+            filename="bilangan-kompleks.txt",
+            question_count=3,
+            assume_math=True,
+            use_history=False,
+        )
+
+        self.assertFalse(result["detected"]["material_matched"])
+        self.assertEqual(len(result["questions"]), 2)
+        self.assertTrue(all(question["needs_review"] for question in result["questions"]))
+        self.assertTrue(
+            any("hanya 2 dari 3 soal" in warning.lower() for warning in result["warnings"])
+        )
 
     def test_respects_requested_question_count(self) -> None:
         result = analyze_document(
@@ -575,7 +698,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_uses_document_statements_for_conceptual_questions(self) -> None:
         material = (
-            "BAB 1\nBILANGAN CACAH\n\n"
+            "BAB 1\nBILANGAN CACAH SAMPAI 1.000\n\n"
             "Bilangan cacah ialah bilangan yang terdiri dari bilangan asli dan bilangan nol.\n"
             "Bilangan cacah genap adalah bilangan cacah yang habis dibagi dua.\n"
             "Bilangan cacah ganjil adalah bilangan cacah yang tidak habis dibagi dua.\n"
@@ -592,7 +715,8 @@ class PipelineTests(unittest.TestCase):
             use_history=False,
         )
 
-        self.assertEqual(result["detected"]["material"], "Bilangan Cacah")
+        self.assertEqual(result["detected"]["material"], "Whole numbers up to 1000")
+        self.assertEqual(result["detected"]["grade"], "Grade 3")
         body = " ".join(
             question["question"] + " " + question["answer"]
             for question in result["questions"]
@@ -671,7 +795,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_generates_new_questions_from_exam_paper(self) -> None:
         result = analyze_document(
-            data=SAMPLE_EXAM.encode("utf-8"),
+            data=SAMPLE_GRADE_THREE_EXAM.encode("utf-8"),
             filename="soal-un.txt",
             question_count=5,
             grade="Grade 6",
@@ -679,11 +803,14 @@ class PipelineTests(unittest.TestCase):
         )
 
         self.assertEqual(len(result["questions"]), 5)
+        self.assertEqual(result["detected"]["grade"], "Grade 3")
         self.assertTrue(
             any("butir soal ujian" in warning for warning in result["warnings"])
         )
 
-        document_stems = {item.stem for item in parse_exam_items(SAMPLE_EXAM)}
+        document_stems = {
+            item.stem for item in parse_exam_items(SAMPLE_GRADE_THREE_EXAM)
+        }
         for question in result["questions"]:
             self.assertEqual(len(question["options"]), 4)
             self.assertIn(question["answer"], question["options"])
@@ -694,7 +821,7 @@ class PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             history_path = Path(directory) / "history.json"
             kwargs = {
-                "data": SAMPLE_EXAM.encode("utf-8"),
+                "data": SAMPLE_GRADE_THREE_EXAM.encode("utf-8"),
                 "filename": "soal-un.txt",
                 "question_count": 5,
                 "grade": "Grade 6",
@@ -745,10 +872,10 @@ class PipelineTests(unittest.TestCase):
 
     def test_detects_unsolved_math_worksheet_and_single_word_topic(self) -> None:
         worksheet = (
-            "Latihan Pengukuran Waktu Kelas 3 SD. "
-            "Konversi satuan waktu jam, menit, dan detik. "
-            "1 jam = 60 menit. 2 jam = 120 menit. "
-            "Hitung lama kegiatan dari pukul 07.30 sampai pukul 09.00."
+            "Latihan Pengukuran Panjang Kelas 3 SD. "
+            "Gunakan satuan baku sentimeter dan meter. "
+            "1 meter = 100 sentimeter. Panjang pita adalah 125 sentimeter. "
+            "Berapa sentimeter sisa pita setelah dipotong 25 sentimeter?"
         )
         result = analyze_document(
             data=worksheet.encode("utf-8"),
@@ -758,7 +885,9 @@ class PipelineTests(unittest.TestCase):
         )
 
         self.assertTrue(result["detected"]["material_matched"])
-        self.assertEqual(result["detected"]["material"], "Waktu")
+        self.assertEqual(
+            result["detected"]["material"], "Measurement of length and weight"
+        )
 
 
 if __name__ == "__main__":

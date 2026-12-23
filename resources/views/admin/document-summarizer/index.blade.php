@@ -14,275 +14,273 @@
     }
 </style>
 
-<div class="kelola-materi-page space-y-5 sm:space-y-6">
+<div class="kelola-materi-page space-y-3 sm:space-y-4">
 
-    <!-- ======================================================== -->
-    <!-- 1. HEADER HERO BANNER -->
-    <!-- ======================================================== -->
-    <div class="rounded-[28px] bg-[#FF9500] p-6 sm:p-8 text-white shadow-[0_8px_20px_rgba(255,149,0,0.32)]">
-        <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Kelola Materi
-        </h1>
-        <p class="text-orange-50/95 text-xs sm:text-sm font-medium mt-2 max-w-2xl leading-relaxed">
+    <header class="rounded-[24px] bg-[#FF9500] px-5 py-4 text-white shadow-[0_8px_20px_rgba(255,149,0,0.24)] sm:px-7 sm:py-4">
+        <h1 class="text-2xl font-black tracking-tight sm:text-[28px]">Kelola Materi</h1>
+        <p class="mt-1.5 max-w-2xl text-[11px] font-medium leading-relaxed text-orange-50 sm:text-xs">
             Unggah dokumen materi, lalu biarkan AI meringkasnya menjadi paket soal yang siap dipakai siswa.
         </p>
-    </div>
+    </header>
 
-    <!-- ======================================================== -->
-    <!-- 2. KPI STAT CARDS (DOKUMEN DIUPLOAD | SEDANG DIPROSES | PAKET SOAL SIAP) -->
-    <!-- ======================================================== -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {{-- Card 1: Dokumen Diupload (orange) --}}
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-100 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-[#FFF0E6] text-[#EA580C] flex items-center justify-center flex-shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="flex items-center gap-3 rounded-[20px] border border-[#F0E7DA] bg-white p-4 shadow-sm">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFE9D4] text-[#D94B0A]">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
             </div>
-            <div>
-                <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">DOKUMEN DIUPLOAD</div>
-                <div class="text-3xl font-bold text-slate-900 leading-tight" id="stat-total-summaries">{{ $totalSummaries }}</div>
-                <div class="text-xs font-normal text-slate-400 mt-0.5">Materi terdaftar</div>
+            <div class="min-w-0">
+                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Dokumen diupload</p>
+                <p class="text-2xl font-black leading-tight text-slate-900" id="stat-total-summaries">{{ $totalSummaries }}</p>
+                <p class="text-[10px] text-slate-500">Materi terdaftar</p>
             </div>
         </div>
 
-        {{-- Card 2: Sedang Diproses (blue) --}}
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-100 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-[#EBF3FF] text-[#2563EB] flex items-center justify-center flex-shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="flex items-center gap-3 rounded-[20px] border border-[#F0E7DA] bg-white p-4 shadow-sm">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <div>
-                <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">SEDANG DIPROSES</div>
-                @php $inProcessCount = \App\Models\DocumentSummary::where('status', 'proses')->count(); @endphp
-                <div class="text-3xl font-bold text-slate-900 leading-tight">{{ $inProcessCount }}</div>
-                <div class="text-xs font-normal text-slate-400 mt-0.5">{{ $inProcessCount === 0 ? 'Antrean AI kosong' : 'Dokumen menunggu' }}</div>
+            <div class="min-w-0">
+                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Sedang diproses</p>
+                <p class="text-2xl font-black leading-tight text-slate-900">{{ $processingSummariesCount }}</p>
+                <p class="text-[10px] text-slate-500">{{ $processingSummariesCount === 0 ? 'Antrean AI kosong' : 'Dokumen menunggu' }}</p>
             </div>
         </div>
 
-        {{-- Card 3: Paket Soal Siap (green) --}}
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-100 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-[#E1F8EC] text-[#059669] flex items-center justify-center flex-shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="flex items-center gap-3 rounded-[20px] border border-[#F0E7DA] bg-white p-4 shadow-sm">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <div>
-                <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">PAKET SOAL SIAP</div>
-                <div class="text-3xl font-bold text-slate-900 leading-tight">{{ \App\Models\DocumentSummary::where('status', 'selesai')->count() }}</div>
-                <div class="text-xs font-normal text-slate-400 mt-0.5">Siap dikerjakan siswa</div>
+            <div class="min-w-0">
+                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Paket soal siap</p>
+                <p class="text-2xl font-black leading-tight text-slate-900">{{ $readySummariesCount }}</p>
+                <p class="text-[10px] text-slate-500">Siap dikerjakan siswa</p>
             </div>
         </div>
     </div>
 
-    <!-- ======================================================== -->
-    <!-- 3. TWO-COLUMN LAYOUT: FORM + RIWAYAT -->
-    <!-- ======================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    <div class="space-y-3">
 
-        <!-- LEFT: FORM CARD "Ubah dokumen jadi soal" -->
-        <div class="bg-white rounded-3xl p-6 shadow-xs border border-slate-100">
-            <h2 class="text-lg font-bold text-slate-900 mb-5">Ubah dokumen jadi soal</h2>
+        <div class="rounded-[22px] border border-[#F0E7DA] bg-white p-4 shadow-sm sm:p-5">
+            <h2 class="mb-4 text-lg font-black text-slate-900">Ubah dokumen jadi soal</h2>
 
             <form id="summarizer-form" enctype="multipart/form-data" method="POST"
                   action="{{ route('admin.document-summarizer.summarize') }}"
-                  data-no-spa class="space-y-4">
+                  data-no-spa>
                 @csrf
 
-                <!-- Hidden fields for format compatibility -->
                 <input type="hidden" name="summary_style" value="kuis_latihan">
                 <input type="hidden" name="summary_length" id="summary_length" value="5_soal">
 
-                <!-- Input Mode Toggle -->
-                <div class="inline-flex p-1 rounded-full bg-slate-100 text-xs font-bold">
-                    <button type="button" onclick="setInputMode('file')" id="btn-mode-file"
-                            class="px-4 py-1.5 rounded-full transition-all bg-white text-slate-800 border border-slate-200 shadow-xs">
-                        Unggah file
-                    </button>
-                    <button type="button" onclick="setInputMode('text')" id="btn-mode-text"
-                            class="px-4 py-1.5 rounded-full transition-all text-slate-500 hover:text-slate-800">
-                        Tempel teks
-                    </button>
-                </div>
-
-                <!-- 1. MODE FILE UPLOAD -->
-                <div id="mode-file-container" class="space-y-3">
-                    <input type="file" id="document_file" name="document_file" accept=".pdf,.docx,.doc,.txt,.md,.csv,.json"
-                           style="display: none !important;">
-
-                    <!-- Dropzone -->
-                    <div id="dropzone" onclick="document.getElementById('document_file').click()"
-                         class="border-2 border-dashed border-[#84A9FF] bg-[#EEF4FF] hover:bg-[#E5EFFF] rounded-2xl p-7 text-center transition-all cursor-pointer">
-                        <div class="w-12 h-12 mx-auto rounded-xl bg-[#2563EB] text-white flex items-center justify-center shadow-xs">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                            </svg>
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <section class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-[10px] font-black text-[#C94A0A]">1</span>
+                            <h3 class="text-xs font-black text-slate-800">Pilih sumber materi</h3>
                         </div>
-                        <p class="text-sm font-bold text-slate-800 mt-3">Tarik dokumen ke sini</p>
-                        <p class="text-xs text-slate-400 font-normal mt-1">PDF, DOCX, PPTX • maksimal 10 MB</p>
-                        <span class="mt-3.5 inline-block px-5 py-1.5 text-xs font-semibold text-[#2563EB] bg-white border border-[#BFDBFE] rounded-xl shadow-xs hover:bg-blue-50 transition-colors">
-                            Pilih dokumen
-                        </span>
-                    </div>
 
-                    <!-- Selected File Preview Card -->
-                    <div id="file-preview-card" class="hidden bg-[#F8F5EE] border border-slate-200 rounded-2xl p-4 transition-all">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center font-bold shadow-xs flex-shrink-0" id="file-ext-badge-container">
-                                    <span class="text-[9px] font-bold uppercase tracking-wider" id="file-ext-badge">PDF</span>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="font-bold text-slate-800 text-xs sm:text-sm truncate" id="file-name-label">document.pdf</div>
-                                    <div class="text-[11px] text-slate-400 font-normal mt-0.5">
-                                        <span id="file-size-label">1.2 MB</span>
-                                        <span class="mx-1">•</span>
-                                        <button type="button" onclick="document.getElementById('document_file').click()" class="text-blue-600 hover:underline font-bold">
-                                            Ganti Berkas
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <button type="button" onclick="clearSelectedFile()" class="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors" title="Hapus Berkas">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <div class="inline-flex rounded-full bg-[#F3EEE5] p-1 text-[10px] font-black">
+                            <button type="button" onclick="setInputMode('file')" id="btn-mode-file"
+                                    class="rounded-full border border-transparent bg-white px-4 py-2 text-slate-800 shadow-sm">
+                                Unggah file
+                            </button>
+                            <button type="button" onclick="setInputMode('text')" id="btn-mode-text"
+                                    class="rounded-full px-4 py-2 text-slate-500 transition hover:text-slate-800">
+                                Tempel teks
                             </button>
                         </div>
-                    </div>
-                </div>
 
-                <!-- 2. MODE DIRECT TEXT INPUT -->
-                <div id="mode-text-container" class="hidden space-y-2">
-                    <div class="relative">
-                        <textarea id="direct_text" name="direct_text" rows="5"
-                                  placeholder="Salin atau ketik teks materi pembelajaran di sini (minimal 20 karakter)..."
-                                  class="w-full rounded-2xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white p-4 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 resize-y transition-all"
-                                  oninput="updateTextCounter(this)"></textarea>
-                        <div class="absolute bottom-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600" id="text-char-count">
-                            0 kata
+                        <div id="mode-file-container" class="space-y-3">
+                            <input type="file" id="document_file" name="document_file" accept=".pdf,.docx,.doc,.txt,.md,.csv,.json"
+                                   style="display: none !important;">
+
+                            <div id="dropzone" onclick="document.getElementById('document_file').click()"
+                                 class="flex min-h-[214px] cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#9AB7FF] bg-[#EEF4FF] p-6 text-center transition hover:bg-[#E5EFFF]">
+                                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2F6BEA] text-white shadow-sm">
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                    </svg>
+                                </div>
+                                <p class="mt-3 text-sm font-black text-slate-800">Tarik dokumen ke sini</p>
+                                <p class="mt-1 text-[10px] text-slate-500">PDF, DOCX, PPTX • maksimal 10 MB</p>
+                                <span class="mt-3 inline-block rounded-full border border-blue-200 bg-white px-5 py-2 text-[10px] font-black text-[#2F6BEA] transition hover:bg-blue-50">
+                                    Pilih dokumen
+                                </span>
+                            </div>
+
+                            <div id="file-preview-card" class="hidden rounded-2xl border border-[#F0E7DA] bg-[#FAF6EE] p-4 transition-all">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <div class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-blue-600 font-bold text-white shadow-sm" id="file-ext-badge-container">
+                                            <span class="text-[9px] font-bold uppercase tracking-wider" id="file-ext-badge">PDF</span>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="truncate text-xs font-bold text-slate-800 sm:text-sm" id="file-name-label">document.pdf</div>
+                                            <div class="mt-0.5 text-[10px] text-slate-500">
+                                                <span id="file-size-label">1.2 MB</span>
+                                                <span class="mx-1">•</span>
+                                                <button type="button" onclick="document.getElementById('document_file').click()" class="font-bold text-blue-600 hover:underline">
+                                                    Ganti Berkas
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" onclick="clearSelectedFile()" class="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-500" title="Hapus Berkas">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
 
-                <!-- Judul Paket Soal -->
-                <div class="space-y-1.5">
-                    <label for="custom_title" class="block text-xs font-bold text-slate-700">
-                        Judul paket soal
-                    </label>
-                    <input type="text" id="custom_title" name="custom_title" placeholder="Contoh: Hasil Pembelajaran Matematika"
-                           class="w-full px-4 py-3 rounded-xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 transition-all">
-                </div>
-
-                <!-- Tingkat Kelas, Kategori Topik & Poin Per Soal -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label for="kelas_level" class="block text-xs font-bold text-slate-700 mb-1.5">Tingkat kelas</label>
-                        <select id="kelas_level" name="kelas_level" class="w-full px-3 py-3 rounded-xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white text-xs sm:text-sm font-medium text-slate-800">
-                            @for($level = 1; $level <= 6; $level++)
-                                <option value="{{ $level }}">Kelas {{ $level }} SD</option>
-                            @endfor
-                        </select>
-                    </div>
-                    <div>
-                        <label for="topic_category" class="block text-xs font-bold text-slate-700 mb-1.5">Topik materi</label>
-                        <select id="topic_category" name="topic_category" class="w-full px-3 py-3 rounded-xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white text-xs sm:text-sm font-medium text-slate-800">
-                            <option value="urutan">Urutan</option>
-                            <option value="pola">Pola &amp; Pattern</option>
-                            <option value="percabangan">Percabangan</option>
-                            <option value="pengulangan">Pengulangan</option>
-                            <option value="dekomposisi" selected>Dekomposisi</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="points" class="block text-xs font-bold text-slate-700 mb-1.5">Poin per soal</label>
-                        <div class="relative">
-                            <input type="number" id="points" name="points" value="10" min="1" max="100" placeholder="10"
-                                   class="w-full pl-3.5 pr-12 py-3 rounded-xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white text-xs sm:text-sm font-bold text-slate-800 transition-all">
-                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">Poin</span>
+                        <div id="mode-text-container" class="hidden space-y-2">
+                            <div class="relative">
+                                <textarea id="direct_text" name="direct_text" rows="8"
+                                          placeholder="Salin atau ketik teks materi pembelajaran di sini (minimal 20 karakter)..."
+                                          class="w-full resize-y rounded-2xl border border-[#E8DDCB] bg-[#F8F5EE] p-4 text-xs font-medium text-slate-800 transition-all placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100 sm:text-sm"
+                                          oninput="updateTextCounter(this)"></textarea>
+                                <div class="absolute bottom-3 right-3 rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600" id="text-char-count">
+                                    0 kata
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </section>
+
+                    <section class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-[10px] font-black text-[#C94A0A]">2</span>
+                            <h3 class="text-xs font-black text-slate-800">Atur paket soal</h3>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="custom_title" class="block text-[10px] font-bold text-slate-700">Judul paket soal</label>
+                            <input type="text" id="custom_title" name="custom_title" placeholder="Contoh: Hasil Pembelajaran Matematika"
+                                   class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="kelas_level" class="mb-1.5 block text-[10px] font-bold text-slate-700">Tingkat kelas</label>
+                                <select id="kelas_level" name="kelas_level" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                                    <option value="3">Kelas 3 SD</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="points" class="mb-1.5 block text-[10px] font-bold text-slate-700">Poin per soal</label>
+                                <div class="relative">
+                                    <input type="number" id="points" name="points" value="10" min="1" max="100" placeholder="10"
+                                           class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] py-2.5 pl-3 pr-12 text-[11px] font-bold text-slate-800 transition focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
+                                    <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Poin</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="topic_category" class="mb-1.5 block text-[10px] font-bold text-slate-700">Topik materi</label>
+                            <select id="topic_category" name="topic_category" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                                @foreach(config('curriculum.chapters', []) as $chapter)
+                                    <option value="{{ $chapter['category'] }}">{{ $chapter['title'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="custom_prompt" class="block text-[10px] font-bold text-slate-700">
+                                Instruksi tambahan untuk AI <span class="font-normal text-slate-500">· opsional</span>
+                            </label>
+                            <textarea id="custom_prompt" name="custom_prompt" rows="3"
+                                      placeholder="Contoh: fokus pada soal cerita"
+                                      class="w-full resize-y rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] p-3 text-[11px] font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100"></textarea>
+                        </div>
+
+                        <div class="flex justify-end pt-1">
+                            <button type="submit" id="btn-submit-summarize"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#008260] px-6 py-3 text-xs font-black text-white shadow-sm transition hover:bg-[#006F51] active:scale-[0.99] sm:w-auto">
+                                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Hasilkan soal sekarang</span>
+                            </button>
+                        </div>
+                    </section>
                 </div>
-
-                <!-- Instruksi tambahan -->
-                <div class="space-y-2">
-                    <label for="custom_prompt" class="block text-xs font-bold text-slate-700">Instruksi tambahan untuk AI</label>
-                    <textarea id="custom_prompt" name="custom_prompt" rows="3"
-                              placeholder="Contoh: fokus pada soal cerita"
-                              class="w-full rounded-2xl border-0 bg-[#F8F5EE] focus:ring-2 focus:ring-blue-500 focus:bg-white p-4 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 resize-y transition-all"></textarea>
-
-                    <!-- Prompt Suggestion Chips -->
-                    <div class="flex items-center gap-2 flex-wrap pt-0.5">
-                        <button type="button" onclick="setPromptTemplate('Buatkan 5 butir soal cerita kontekstual matematika ramah anak SD dengan skenario sehari-hari.')"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-[#059669] bg-[#E1F8EC] hover:bg-[#c9f2dc] transition-all cursor-pointer">
-                            Soal cerita
-                        </button>
-                        <button type="button" onclick="setPromptTemplate('Buatkan 5 butir soal pilihan ganda (A, B, C, D) lengkap dengan kunci jawaban dan pembahasan.')"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-[#059669] bg-[#E1F8EC] hover:bg-[#c9f2dc] transition-all cursor-pointer">
-                            Pilihan ganda
-                        </button>
-                        <button type="button" onclick="setPromptTemplate('Buatkan 10 butir soal kuis evaluasi komprehensif mencakup semua konsep pada dokumen.')"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-[#059669] bg-[#E1F8EC] hover:bg-[#c9f2dc] transition-all cursor-pointer">
-                            10 soal
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Submit Button -->
-                <button type="submit" id="btn-submit-summarize"
-                        class="w-full py-3.5 rounded-2xl font-bold text-white bg-[#056B48] hover:bg-[#04583B] active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-sm cursor-pointer shadow-md shadow-emerald-950/10">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
-                    </svg>
-                    <span>Hasilkan soal sekarang</span>
-                </button>
             </form>
         </div>
 
-        <!-- RIGHT: RIWAYAT PAKET SOAL -->
-        <div class="bg-white rounded-3xl p-6 shadow-xs border border-slate-100">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-bold text-slate-900">Riwayat paket soal</h2>
-                <span class="px-3 py-1 rounded-full bg-[#FCE8D0] text-[#9A621E] text-xs font-bold">{{ $summaries->total() }} Paket</span>
+        <div class="rounded-[22px] border border-[#F0E7DA] bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+                <h2 class="text-lg font-black text-slate-900">Riwayat paket soal</h2>
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-[9px] font-black text-amber-800">{{ $summaries->total() }} paket</span>
             </div>
 
-            <!-- Filter Topik Pills -->
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 text-xs scrollbar-none">
-                <a href="{{ route('admin.document-summarizer.index') }}"
-                   class="px-3 py-1 rounded-full font-bold transition-all whitespace-nowrap {{ !request('category') ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                    Semua
-                </a>
-                @foreach(['urutan' => 'Urutan', 'pola' => 'Pola', 'percabangan' => 'Percabangan', 'pengulangan' => 'Pengulangan', 'dekomposisi' => 'Dekomposisi'] as $catKey => $catName)
-                    <a href="{{ route('admin.document-summarizer.index', ['category' => $catKey]) }}"
-                       class="px-3 py-1 rounded-full font-bold transition-all whitespace-nowrap {{ request('category') === $catKey ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                        {{ $catName }}
-                    </a>
-                @endforeach
-            </div>
+            <form action="{{ route('admin.document-summarizer.index') }}" method="GET" class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(190px,1.1fr)_minmax(150px,1fr)_minmax(130px,auto)] xl:items-center">
+                <label for="summary-search" class="sr-only">Cari materi</label>
+                <div class="flex min-w-0 items-center gap-2 rounded-full border border-[#E8DDCB] bg-white px-3.5">
+                    <svg class="h-4 w-4 shrink-0 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" stroke-width="1.8" />
+                        <path d="m20 20-4-4" stroke-linecap="round" stroke-width="1.8" />
+                    </svg>
+                    <input id="summary-search" type="search" name="q" value="{{ $search }}"
+                           placeholder="Cari materi"
+                           class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[10px] text-slate-700 outline-none ring-0 placeholder:text-slate-500 focus:ring-0">
+                    <button type="submit" class="sr-only">Cari</button>
+                </div>
+
+                <label class="flex min-w-0 items-center gap-2 text-[10px] font-semibold text-slate-500">
+                    Topik
+                    <select name="category" onchange="this.form.submit()"
+                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-[10px] font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                        <option value="all" @selected($categoryFilter === 'all')>Semua topik</option>
+                        @foreach(config('curriculum.category_labels', []) as $category => $label)
+                            <option value="{{ $category }}" @selected($categoryFilter === $category)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+
+                <label class="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                    Status
+                    <select name="status" onchange="this.form.submit()"
+                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-[10px] font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                        <option value="all" @selected($statusFilter === 'all')>Semua status</option>
+                        <option value="selesai" @selected($statusFilter === 'selesai')>Siap</option>
+                        <option value="gagal" @selected($statusFilter === 'gagal')>Gagal</option>
+                        <option value="ditolak" @selected($statusFilter === 'ditolak')>Ditolak</option>
+                        <option value="proses" @selected($statusFilter === 'proses')>Proses</option>
+                    </select>
+                </label>
+            </form>
 
             @if($summaries->isEmpty())
-                <div class="py-12 text-center text-slate-400 space-y-2">
+                <div class="space-y-2 py-12 text-center text-slate-400">
                     <div class="text-4xl">📂</div>
                     <div class="text-sm font-bold text-slate-600">Belum ada paket soal.</div>
-                    <p class="text-xs text-slate-400">Gunakan formulir di sebelah kiri untuk membuat paket soal pertama Anda.</p>
+                    <p class="text-xs text-slate-400">Gunakan formulir di atas untuk membuat paket soal pertama Anda.</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table class="w-full min-w-[700px] table-fixed text-left text-xs xl:min-w-0">
                         <thead>
-                            <tr class="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th class="py-3 pb-3">NAMA MATERI</th>
-                                <th class="py-3 pb-3 text-center">STATUS</th>
-                                <th class="py-3 pb-3 text-right">AKSI</th>
+                            <tr class="border-b border-[#E8DDCB] text-[9px] font-black uppercase tracking-wider text-slate-500">
+                                <th class="w-[29%] px-2 py-3">Materi</th>
+                                <th class="w-[27%] px-2 py-3">Topik</th>
+                                <th class="w-[9%] px-2 py-3">Poin</th>
+                                <th class="w-[10%] px-2 py-3">Tanggal</th>
+                                <th class="w-[12%] px-2 py-3">Status</th>
+                                <th class="w-[13%] px-2 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-50">
+                        <tbody class="divide-y divide-[#F5EFE6]">
                             @foreach($summaries as $item)
                                 @php
                                     $words = preg_split('/\s+/', trim($item->title));
                                     $initials = strtoupper(substr($words[0] ?? 'X', 0, 1) . substr($words[1] ?? '', 0, 1));
                                     $topic = $item->topics->first();
-                                    $topicCategory = $topic ? $topic->category : 'dekomposisi';
-                                    $topicLabel = $topic ? $topic->category_label : 'Dekomposisi';
+                                    $topicCategory = $topic?->category;
+                                    $topicLabel = $topic?->category_label ?? '—';
                                     $topicColors = [
                                         'urutan' => 'bg-red-50 text-red-700 border-red-200',
                                         'pola' => 'bg-amber-50 text-amber-800 border-amber-200',
@@ -291,60 +289,61 @@
                                         'dekomposisi' => 'bg-purple-50 text-purple-800 border-purple-200',
                                     ];
                                     $badgeStyle = $topicColors[$topicCategory] ?? 'bg-slate-50 text-slate-700 border-slate-200';
+                                    $pointsPerQuestion = $topic?->quizzes->first()?->points ?? 10;
                                 @endphp
-                                <tr class="hover:bg-slate-50/60 transition-colors">
-                                    <!-- Nama Materi -->
-                                    <td class="py-3.5 pr-3">
+                                <tr class="transition-colors hover:bg-[#FFFAF1]">
+                                    <td class="px-2 py-3">
                                         <div class="flex items-center gap-3">
-                                            <div class="w-9 h-9 rounded-xl bg-[#FCE5D4] text-[#C05621] font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9D4] text-xs font-black text-[#B9380A]">
                                                 {{ $initials }}
                                             </div>
                                             <div class="min-w-0">
-                                                <div class="font-bold text-slate-800 text-xs sm:text-sm truncate max-w-[170px]" title="{{ $item->title }}">
+                                                <div class="max-w-[200px] text-[10px] font-black leading-tight text-slate-800 sm:text-xs" title="{{ $item->title }}">
                                                     {{ $item->title }}
                                                 </div>
-                                                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 font-normal mt-0.5">
-                                                    <span>Kelas {{ $topic?->kelas_level ?? '1' }} SD</span>
-                                                    <span>·</span>
-                                                    <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold {{ $badgeStyle }}">{{ $topicLabel }}</span>
-                                                    <span>·</span>
-                                                    <span class="font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded text-[9px] border border-amber-200">+{{ $topic?->quizzes->first()?->points ?? 10 }} Poin</span>
-                                                    <span>·</span>
-                                                    <span>{{ $item->created_at->translatedFormat('d M') }}</span>
-                                                </div>
+                                                <p class="mt-0.5 text-[9px] text-slate-500">Kelas {{ $topic?->kelas_level ?? config('curriculum.grade_level', 3) }} SD</p>
                                             </div>
                                         </div>
                                     </td>
 
-                                    <!-- Status -->
-                                    <td class="py-3.5 px-2 text-center">
+                                    <td class="px-2 py-3">
+                                        <span class="inline-flex max-w-[185px] rounded-full border px-2.5 py-1 text-[9px] font-bold leading-tight {{ $badgeStyle }}">
+                                            {{ $topicLabel }}
+                                        </span>
+                                    </td>
+                                    <td class="px-2 py-3">
+                                        <span class="inline-flex rounded-xl bg-amber-100 px-2.5 py-1.5 text-[9px] font-black text-amber-800">+{{ $pointsPerQuestion }} poin</span>
+                                    </td>
+                                    <td class="whitespace-nowrap px-2 py-3 text-[9px] text-slate-500">
+                                        {{ $item->created_at->translatedFormat('d M') }}
+                                    </td>
+                                    <td class="px-2 py-3">
                                         @if($item->status === 'selesai')
-                                            <span class="px-3.5 py-1 rounded-full bg-[#E1F8EC] text-[#059669] text-xs font-bold inline-block">Siap</span>
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[9px] font-black text-emerald-800">Siap</span>
                                         @elseif($item->status === 'ditolak')
-                                            <span class="px-3.5 py-1 rounded-full bg-[#FEE2E2] text-[#DC2626] text-xs font-bold inline-block" title="{{ $item->error_message }}">Ditolak</span>
+                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[9px] font-black text-rose-800" title="{{ $item->error_message }}">Ditolak</span>
                                         @elseif($item->status === 'gagal')
-                                            <span class="px-3.5 py-1 rounded-full bg-[#FEE2E2] text-[#EF4444] text-xs font-bold inline-block" title="{{ $item->error_message }}">Gagal</span>
+                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[9px] font-black text-rose-800" title="{{ $item->error_message }}">Gagal</span>
                                         @else
-                                            <span class="px-3.5 py-1 rounded-full bg-[#FEF3C7] text-[#D97706] text-xs font-bold inline-block">Proses</span>
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-[9px] font-black text-amber-800">
+                                                <span aria-hidden="true">◷</span> Proses
+                                            </span>
                                         @endif
                                     </td>
 
-                                    <!-- Aksi -->
-                                    <td class="py-3.5 text-right">
+                                    <td class="px-2 py-3 text-right">
                                         <div class="flex items-center justify-end gap-2">
-                                            <!-- Lihat Modal -->
                                             <button type="button" onclick="viewSummaryModal({{ $item->id }})"
-                                                    class="w-8 h-8 rounded-full bg-[#EBF3FF] text-[#2563EB] hover:bg-blue-100 flex items-center justify-center transition-all" title="Lihat detail">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                                    class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-blue-700 transition hover:bg-blue-200" title="Lihat detail">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             </button>
 
-                                            <!-- Hapus -->
                                             <form action="{{ route('admin.document-summarizer.destroy', $item->id) }}" method="POST"
                                                   onsubmit="return confirm('Apakah Anda yakin ingin menghapus arsip soal ini?');" class="inline m-0">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#EF4444] hover:bg-red-100 flex items-center justify-center transition-all" title="Hapus Riwayat">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                <button type="submit" class="flex h-7 w-7 items-center justify-center rounded-full bg-rose-100 text-rose-700 transition hover:bg-rose-200" title="Hapus riwayat">
+                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                                 </button>
                                             </form>
                                         </div>
@@ -355,9 +354,35 @@
                     </table>
                 </div>
 
-                <!-- Pagination -->
-                <div class="pt-4 border-t border-slate-100 mt-2">
-                    {{ $summaries->links() }}
+                <div class="mt-2 flex flex-col gap-3 border-t border-[#F0E7DA] pt-3 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                    <p>Menampilkan {{ $summaries->firstItem() ?? 0 }}–{{ $summaries->lastItem() ?? 0 }} dari {{ $summaries->total() }} paket</p>
+                    @if($summaries->lastPage() > 1)
+                        @php
+                            $firstVisiblePage = max(1, min($summaries->currentPage() - 1, $summaries->lastPage() - 2));
+                            $lastVisiblePage = min($summaries->lastPage(), $firstVisiblePage + 2);
+                        @endphp
+                        <nav class="flex items-center gap-1" aria-label="Navigasi riwayat paket soal">
+                            @if($summaries->onFirstPage())
+                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3EEE5] text-slate-400" aria-disabled="true">‹</span>
+                            @else
+                                <a href="{{ $summaries->previousPageUrl() }}" class="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8DDCB] bg-white text-slate-600 transition hover:bg-[#FFFAF1]" aria-label="Halaman sebelumnya">‹</a>
+                            @endif
+
+                            @foreach($summaries->getUrlRange($firstVisiblePage, $lastVisiblePage) as $page => $url)
+                                @if($page === $summaries->currentPage())
+                                    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9500] font-black text-white" aria-current="page">{{ $page }}</span>
+                                @else
+                                    <a href="{{ $url }}" class="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8DDCB] bg-white font-bold text-slate-600 transition hover:bg-[#FFFAF1]">{{ $page }}</a>
+                                @endif
+                            @endforeach
+
+                            @if($summaries->hasMorePages())
+                                <a href="{{ $summaries->nextPageUrl() }}" class="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8DDCB] bg-white text-slate-600 transition hover:bg-[#FFFAF1]" aria-label="Halaman berikutnya">›</a>
+                            @else
+                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3EEE5] text-slate-400" aria-disabled="true">›</span>
+                            @endif
+                        </nav>
+                    @endif
                 </div>
             @endif
         </div>
@@ -582,12 +607,19 @@
             <!-- Pilih Topik -->
             <div>
                 <label class="block text-[11px] sm:text-xs font-black text-slate-600 mb-1.5 uppercase tracking-wider">Topik tujuan <span class="text-[#EF342B]">*</span></label>
-                <select id="publish-topic-id" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D4] focus:border-[#2563EB] bg-white font-bold text-slate-800 text-xs sm:text-sm outline-none transition-all">
-                    <option value="">Pilih topik</option>
-                    @foreach(\App\Models\Topic::where('is_active', true)->orderBy('kelas_level')->orderBy('order')->get() as $t)
-                        <option value="{{ $t->id }}">{{ $t->title }} (Kelas {{ $t->kelas_level }})</option>
+                <select id="publish-topic-id" aria-describedby="publish-topic-help" @disabled($topics->isEmpty()) class="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D4] focus:border-[#2563EB] bg-white font-bold text-slate-800 text-xs sm:text-sm outline-none transition-all disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
+                    <option value="">{{ $topics->isEmpty() ? 'Belum ada topik tersedia' : 'Pilih topik' }}</option>
+                    @foreach($topics as $topic)
+                        <option value="{{ $topic->id }}">{{ $topic->title }} (Kelas {{ $topic->kelas_level }})</option>
                     @endforeach
                 </select>
+                <p id="publish-topic-help" class="mt-1.5 text-[11px] font-medium text-slate-500">
+                    @if($topics->isEmpty())
+                        Topik matematika Kelas {{ config('curriculum.grade_level', 3) }} belum tersedia. Jalankan seeder kurikulum untuk menambahkannya.
+                    @else
+                        Pilih bab matematika tujuan untuk soal yang diajukan.
+                    @endif
+                </p>
             </div>
 
             <!-- Format Soal -->
@@ -634,7 +666,8 @@
                 Batal
             </button>
             <button type="button" onclick="submitPublishToStudents()" id="btn-publish-confirm"
-                    class="flex-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white font-black text-xs sm:text-sm shadow-xs transition-all">
+                    @disabled($topics->isEmpty())
+                    class="flex-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white font-black text-xs sm:text-sm shadow-xs transition-all disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300">
                 <span>Ajukan ke Review AI</span>
             </button>
         </div>
@@ -741,15 +774,6 @@
             const words = text ? text.split(/\s+/).length : 0;
             const counterElem = document.getElementById('text-char-count');
             if (counterElem) counterElem.textContent = `${words} kata`;
-        };
-
-        // Set Prompt Template
-        window.setPromptTemplate = function(text) {
-            const promptInput = document.getElementById('custom_prompt');
-            if (promptInput) {
-                promptInput.value = text;
-                promptInput.focus();
-            }
         };
 
         function formatFileSize(bytes) {
@@ -1006,7 +1030,7 @@
 
                 try {
                     const controller = new AbortController();
-                    const fetchTimeout = setTimeout(() => controller.abort(), 210000);
+                    const fetchTimeout = setTimeout(() => controller.abort(), 250000);
 
                     const response = await fetch("{{ route('admin.document-summarizer.summarize') }}", {
                         method: "POST",
@@ -1399,31 +1423,27 @@
                 closePublishModal();
 
                 if (data.success) {
-                    Swal.fire({
+                    await Swal.fire({
                         icon: 'success',
                         title: `${data.count} soal berhasil diajukan`,
-                        text: 'Soal tersimpan dengan status “Menunggu tinjauan” di halaman Review AI.',
+                        text: 'Membuka halaman Review AI untuk meninjau soal yang baru diajukan.',
                         background: '#FAF6EF',
                         color: '#17182F',
                         iconColor: '#07835E',
                         buttonsStyling: false,
+                        timer: 900,
+                        timerProgressBar: true,
+                        showConfirmButton: false,
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
                         customClass: {
                             popup: 'rounded-[32px] !border-0 !shadow-2xl !px-6 !py-8 sm:!px-10 sm:!py-10',
                             icon: '!rounded-[28px] !border-0 !bg-[#CFFAE9] after:!text-[#07835E]',
                             title: '!text-2xl sm:!text-3xl !font-black !text-[#17182F]',
                             htmlContainer: '!text-sm sm:!text-lg !leading-relaxed !text-slate-600',
-                            confirmButton: '!px-6 !py-4 !rounded-full !bg-slate-900 hover:!bg-slate-700 !text-white !font-black',
-                            cancelButton: '!px-6 !py-4 !rounded-full !bg-white hover:!bg-slate-50 !border-2 !border-[#E9E0D4] !text-slate-900 !font-black',
-                            actions: '!gap-3',
                         },
-                        confirmButtonText: 'Buka halaman Review AI',
-                        showCancelButton: true,
-                        cancelButtonText: 'Tetap di sini',
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            window.location.href = data.review_url || "{{ route('admin.ai-recommendations.index') }}";
-                        }
                     });
+                    window.location.href = data.review_url;
                 } else {
                     Swal.fire({ icon: 'error', title: 'Gagal mengajukan', text: data.message || 'Terjadi kesalahan.', background: '#FAF6EF', color: '#17182F', confirmButtonColor: '#EF342B' });
                 }

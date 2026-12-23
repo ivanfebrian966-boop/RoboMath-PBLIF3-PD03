@@ -75,7 +75,9 @@ def analyze_document(
             detection.blueprints, count, detection.grade, detection.material
         )
         if detection.material_matched
-        else []
+        else generator.generate_source_drafts(
+            count, detection.grade, detection.material
+        )
     )
 
     if key and questions:
@@ -92,8 +94,13 @@ def analyze_document(
         )
     if not detection.material_matched:
         warnings.append(
-            "Materi tidak cocok dengan dataset yang didukung; soal tidak dibuat agar tidak memakai acuan materi lain."
+                "Materi belum tercakup dalam dataset kurikulum. "
+                "Soal draf disusun dari istilah dan kalimat dokumen dan perlu ditinjau guru."
         )
+        if len(questions) < count:
+            warnings.append(
+                f"Hanya {len(questions)} dari {count} soal yang dapat dibuat karena bukti pada dokumen terbatas."
+            )
     if generator.exam.is_exam and questions:
         warnings.append(
             f"Dokumen berisi {len(generator.exam.items)} butir soal ujian; soal baru disusun mengikuti pola butir tersebut."

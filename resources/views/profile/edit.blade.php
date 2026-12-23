@@ -15,15 +15,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="p-4 bg-emerald-50 border-2 border-emerald-300 text-emerald-800 rounded-2xl flex items-center gap-3 font-bold text-sm shadow-xs">
-            <svg class="w-5 h-5 flex-shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <div class="bg-white border border-slate-200/80 rounded-[28px] sm:rounded-[32px] p-6 sm:p-8 shadow-xs">
         <form action="{{ route('profil.update') }}" method="POST" class="space-y-5" id="profile-form">
             @csrf @method('PUT')

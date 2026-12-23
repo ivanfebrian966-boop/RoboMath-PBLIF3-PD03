@@ -19,6 +19,7 @@ class Topic extends Model
         return $query
             ->where('is_active', true)
             ->where('review_status', 'approved')
+            ->where('kelas_level', config('curriculum.grade_level', 3))
             ->where('kelas_level', $student->kelas)
             ->whereHas('classRooms', fn (Builder $classRooms) => $classRooms
                 ->where('kelas.is_active', true)
@@ -69,25 +70,14 @@ class Topic extends Model
 
     public function getCategoryLabelAttribute(): string
     {
-        return match ($this->category) {
-            'urutan' => 'Urutan (Sequencing)',
-            'percabangan' => 'Percabangan (Selection)',
-            'pengulangan' => 'Pengulangan (Looping)',
-            'pola' => 'Pola & Pattern',
-            'dekomposisi' => 'Dekomposisi',
-            default => $this->category,
-        };
+        return config('curriculum.category_labels.'.$this->category, $this->category);
     }
 
     public function getCategoryIconAttribute(): string
     {
-        return match ($this->category) {
-            'urutan' => '📋',
-            'percabangan' => '🔀',
-            'pengulangan' => '🔄',
-            'pola' => '🧩',
-            'dekomposisi' => '🔍',
-            default => '📚',
-        };
+        $chapter = collect(config('curriculum.chapters', []))
+            ->firstWhere('category', $this->category);
+
+        return $chapter['icon'] ?? '📚';
     }
 }

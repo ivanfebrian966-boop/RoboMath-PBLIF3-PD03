@@ -1,3 +1,37 @@
+@php
+    $loginRole = request()->query('role');
+    $loginRole = in_array($loginRole, ['siswa', 'guru', 'admin'], true) ? $loginRole : 'siswa';
+    $loginRoles = [
+        'siswa' => [
+            'label' => 'Siswa',
+            'kicker' => 'Halaman login siswa',
+            'heading' => 'Yuk, masuk ke dashboard belajarmu!',
+            'description' => 'Lanjutkan latihan soal, kumpulkan poin, dan lihat peringkatmu hari ini.',
+            'submit' => 'Masuk ke Dashboard Siswa',
+            'note' => 'Akun siswa dibuat oleh admin sekolah.',
+            'icon' => '♟',
+        ],
+        'guru' => [
+            'label' => 'Guru',
+            'kicker' => 'Halaman login guru',
+            'heading' => 'Selamat datang, Bapak/Ibu Guru!',
+            'description' => 'Kelola kelas, bagikan kode ke siswa, dan pantau progres belajar mereka.',
+            'submit' => 'Masuk ke Dashboard Guru',
+            'note' => 'Akun guru dibuat oleh admin sekolah.',
+            'icon' => '⌂',
+        ],
+        'admin' => [
+            'label' => 'Admin',
+            'kicker' => 'Halaman login admin',
+            'heading' => 'Panel Admin RoboMath',
+            'description' => 'Kelola materi dan review konten AI sebelum sampai ke siswa.',
+            'submit' => 'Masuk ke Dashboard Admin',
+            'note' => 'Khusus pengelola RoboMath.',
+            'icon' => '⬡',
+        ],
+    ];
+    $activeRole = $loginRoles[$loginRole];
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -12,6 +46,7 @@
   --ink:#0f172a; --muted:#64748b; --line:#e8e2d9;
   --cream:#fbf6ef; --white:#fff;
   --red:#ff3b30; --blue:#3478f6; --orange:#ff9500; --green:#10b981; --purple:#7c3aed;
+  --role-accent:#00976d; --role-soft:#e4f8ef; --role-shadow:rgba(0,151,109,.32);
 }
 *{box-sizing:border-box;margin:0}
 html,body{min-height:100%}
@@ -30,6 +65,15 @@ body{
 
 /* Left: playful panel */
 .hero{display:flex;flex-direction:column;justify-content:center;gap:24px;padding:8px 8px 8px 0;position:relative}
+.topbar{display:contents}
+.home-button{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.85);color:var(--ink);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;
+  transition:background .15s,transform .15s;
+}
+.home-button{display:none}
+.home-button:hover{background:#fff;transform:translateY(-1px)}
+.home-button:focus-visible{outline:3px solid var(--role-accent);outline-offset:2px}
 
 /* Official Logo Brand */
 .logo-wrap{
@@ -92,6 +136,24 @@ body{
 }
 .card h2{font-family:'Poppins',sans-serif;font-weight:800;font-size:32px;letter-spacing:-.03em}
 .card .sub{color:var(--muted);margin:6px 0 28px;font-size:15px}
+.role-switch{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:24px;
+  border:1px solid var(--line);border-radius:999px;background:#fff;
+}
+.role-tab{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:9px 8px;border-radius:999px;
+  color:#475569;font-size:12px;font-weight:700;text-decoration:none;transition:background .15s,color .15s,box-shadow .15s;
+}
+.role-tab:hover{background:#f8fafc}
+.role-tab.active{background:var(--role-accent);color:#fff;box-shadow:0 5px 12px var(--role-shadow)}
+.role-tab:focus-visible{outline:3px solid var(--role-accent);outline-offset:2px}
+.role-icon{font-size:13px;line-height:1}
+.role-kicker{
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:5px 10px;border-radius:999px;
+  background:var(--role-soft);color:var(--role-accent);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+}
+.mobile-footer{display:block;margin-top:auto;padding-top:24px;text-align:center;color:var(--muted);font-size:11px}
+.role-switch,.role-kicker,.mobile-role-copy,.mobile-submit,.mobile-footer{display:none}
 .field{margin-bottom:18px}
 .row{display:flex;justify-content:space-between;align-items:baseline}
 label{font-weight:600;font-size:13px}
@@ -143,24 +205,64 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(52,1
 }
 
 @media (max-width:860px){
-  .shell{grid-template-columns:1fr;max-width:460px}
-  .hero{gap:16px;padding:0;align-items:center;text-align:center}
+  body{
+    min-height:100vh;align-items:flex-start;justify-content:center;padding:0;
+    background:linear-gradient(180deg,var(--role-soft),#fff 56%,var(--role-soft));
+  }
+  body[data-login-role="guru"]{--role-accent:#3478f6;--role-soft:#e7efff;--role-shadow:rgba(52,120,246,.32)}
+  body[data-login-role="admin"]{--role-accent:#f59e0b;--role-soft:#fff5d8;--role-shadow:rgba(245,158,11,.3)}
+  body[data-login-role="guru"] .btn{background:linear-gradient(135deg,#1D78F5,#3478F6);box-shadow:0 14px 24px -10px var(--role-shadow)}
+  body[data-login-role="admin"] .btn{background:var(--role-accent)}
+  body[data-login-role="siswa"] .btn{background:var(--role-accent)}
+  body[data-login-role="guru"] .btn:hover,
+  body[data-login-role="admin"] .btn:hover,
+  body[data-login-role="siswa"] .btn:hover{box-shadow:0 18px 28px -10px var(--role-shadow);filter:brightness(.96)}
+  body[data-login-role="guru"] input:focus,
+  body[data-login-role="admin"] input:focus,
+  body[data-login-role="siswa"] input:focus{border-color:var(--role-accent);box-shadow:0 0 0 4px var(--role-shadow)}
+  body[data-login-role="guru"] .toggle,
+  body[data-login-role="admin"] .toggle,
+  body[data-login-role="siswa"] .toggle{color:var(--role-accent)}
+  body[data-login-role="guru"] .toggle:focus-visible,
+  body[data-login-role="admin"] .toggle:focus-visible,
+  body[data-login-role="siswa"] .toggle:focus-visible{outline-color:var(--role-accent)}
+  body[data-login-role="guru"] .remember input,
+  body[data-login-role="admin"] .remember input,
+  body[data-login-role="siswa"] .remember input{accent-color:var(--role-accent)}
+  .shell{grid-template-columns:1fr;gap:0;width:100%;max-width:460px;min-height:100vh;padding:18px 24px 24px}
+  .hero{gap:0;padding:0;align-items:stretch;text-align:left}
   .hero-title,.hero p,.tiles{display:none}
-  .logo-wrap{margin:0 auto}
-  .brand-logo{height:36px}
-  .card{padding:32px 24px;border-radius:28px}
+  .topbar{display:flex}
+  .home-button{display:inline-flex}
+  .brand-logo{height:34px}
+  .home-button{padding:7px 11px;font-size:11px}
+  .card{display:flex;flex-direction:column;min-height:calc(100vh - 76px);padding:26px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .role-switch{display:grid}
+  .role-kicker,.mobile-role-copy,.mobile-submit,.mobile-footer{display:block}
+  .desktop-role-copy,.desktop-submit,.back{display:none}
+  .role-switch{gap:3px;margin-bottom:22px;padding:4px}
+  .role-tab{gap:5px;padding:9px 5px;font-size:12px}
+  .card h2{max-width:370px;font-size:26px}
+  .card .sub{max-width:390px;margin:7px 0 22px;font-size:13px;line-height:1.55}
+  .field{margin-bottom:16px}
+  input[type=email],input[type=password],input[type=text]{height:52px;padding:0 18px;font-size:14px}
+  .remember{margin:2px 0 22px;font-size:12px}
+  .btn{height:52px;font-size:14px}
+  .mobile-footer{padding-top:20px;font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.cursor-particle{display:none!important}}
 </style>
 </head>
-<body>
+<body data-login-role="{{ $loginRole }}">
 <main class="shell">
  
   <section class="hero" aria-hidden="false">
-    <!-- Logo RoboMath Kita -->
-    <a class="logo-wrap" href="{{ url('/') }}" aria-label="RoboMath">
-      <img src="{{ asset('images/logo.png') }}" alt="RoboMath Logo" class="brand-logo">
-    </a>
+    <div class="topbar">
+      <a class="logo-wrap" href="{{ url('/') }}" aria-label="RoboMath">
+        <img src="{{ asset('images/logo.png') }}" alt="RoboMath Logo" class="brand-logo">
+      </a>
+      <a class="home-button" href="{{ url('/') }}"><span aria-hidden="true">‹</span> Beranda</a>
+    </div>
 
     <!-- Headline Warna-Warni Sesuai Desain & Interaktif -->
     <h1 class="hero-title">
@@ -184,8 +286,22 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(52,1
   </section>
  
   <section class="card">
-    <h2>Selamat datang!</h2>
-    <p class="sub">Masuk untuk lanjutkan belajar matematika.</p>
+    <nav class="role-switch" aria-label="Pilih jenis akun">
+      @foreach($loginRoles as $roleKey => $role)
+        <a
+          href="{{ route('login', ['role' => $roleKey]) }}"
+          class="role-tab {{ $loginRole === $roleKey ? 'active' : '' }}"
+          @if($loginRole === $roleKey) aria-current="page" @endif
+        >
+          <span class="role-icon" aria-hidden="true">{{ $role['icon'] }}</span>
+          {{ $role['label'] }}
+        </a>
+      @endforeach
+    </nav>
+
+    <span class="role-kicker">{{ $activeRole['kicker'] }}</span>
+    <h2><span class="desktop-role-copy">Selamat datang!</span><span class="mobile-role-copy">{{ $activeRole['heading'] }}</span></h2>
+    <p class="sub"><span class="desktop-role-copy">Masuk untuk lanjutkan belajar matematika.</span><span class="mobile-role-copy">{{ $activeRole['description'] }}</span></p>
  
     @if (isset($errors) && $errors->any())
       <div class="alert" role="alert">{{ $errors->first() }}</div>
@@ -215,11 +331,11 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(52,1
         <input type="checkbox" name="remember"> Ingat saya
       </label>
  
-      <button type="submit" class="btn">Masuk sekarang</button>
-
+      <button type="submit" class="btn"><span class="desktop-submit">Masuk sekarang</span><span class="mobile-submit">{{ $activeRole['submit'] }} <span aria-hidden="true">→</span></span></button>
       <a class="back" href="{{ url('/') }}">Kembali ke beranda</a>
+
     </form>
- 
+    <p class="mobile-footer">{{ $activeRole['note'] }}</p>
   </section>
  
 </main>

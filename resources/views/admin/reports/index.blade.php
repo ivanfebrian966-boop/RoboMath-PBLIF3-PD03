@@ -28,10 +28,10 @@
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <form action="{{ route('admin.reports.index') }}" method="GET" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             <select name="kelas" onchange="this.form.submit()" class="bg-white border-2 border-amber-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-amber-400 focus:outline-none shadow-sm">
-                <option value="all" {{ $kelasFilter === 'all' ? 'selected' : '' }}>Semua Kelas (1-6 SD)</option>
-                @for($k = 1; $k <= 6; $k++)
+                <option value="all" {{ $kelasFilter === 'all' ? 'selected' : '' }}>Semua Kelas 3 SD</option>
+                @foreach([3] as $k)
                     <option value="{{ $k }}" {{ (string)$kelasFilter === (string)$k ? 'selected' : '' }}>Kelas {{ $k }} SD</option>
-                @endfor
+                @endforeach
             </select>
 
             <select name="period" onchange="this.form.submit()" class="bg-white border-2 border-amber-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-amber-400 focus:outline-none shadow-sm">
