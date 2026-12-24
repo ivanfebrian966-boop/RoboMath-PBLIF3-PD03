@@ -52,4 +52,26 @@ class ProfileViewTest extends TestCase
         $response->assertSee('Ubah data');
         $response->assertSee('KELAS');
     }
+
+    public function test_siswa_can_open_edit_profile_page(): void
+    {
+        $siswa = User::factory()->create([
+            'name' => 'Budi Pratama',
+            'email' => 'siswa-edit-profile-'.uniqid().'@example.test',
+            'role' => 'siswa',
+        ]);
+
+        $response = $this->actingAs($siswa)->get(route('profil.edit'));
+
+        $response->assertOk();
+        $response->assertSee('Edit Profil');
+        $response->assertSee('Nama Lengkap');
+        $response->assertSee('Budi Pratama');
+        $response->assertSee($siswa->email);
+        $response->assertSee('Email dan password');
+        $response->assertSee('Simpan Perubahan');
+        $response->assertSee('Batal');
+        $response->assertSee('max-w-xl', false);
+        $response->assertDontSee('max-w-3xl', false);
+    }
 }

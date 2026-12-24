@@ -6,29 +6,29 @@
 <div class="space-y-3">
     <header class="flex flex-col gap-4 rounded-[24px] bg-[#2F6BEA] px-5 py-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div class="max-w-xl">
-            <h1 class="text-2xl font-black tracking-tight sm:text-[28px]">Review Konten AI</h1>
-            <p class="mt-1.5 text-[11px] font-medium leading-relaxed text-blue-50 sm:text-xs">
+            <h1 class="text-xl font-black tracking-tight sm:text-[28px]">Review Konten AI</h1>
+            <p class="mt-1.5 text-xs font-medium leading-relaxed text-blue-50 sm:text-sm">
                 Setujui atau tolak soal buatan AI satu per satu sebelum tampil ke siswa.
             </p>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 sm:w-[340px] sm:shrink-0">
-            <div class="rounded-2xl bg-[#1D4ED8]/75 px-3 py-2.5">
-                <p class="text-xl font-black leading-none sm:text-2xl">{{ $pendingQuizzesCount }}</p>
-                <p class="mt-1 text-[8px] font-black uppercase leading-tight tracking-wide text-blue-50 sm:text-[9px]">Menunggu review</p>
+        <div class="grid grid-cols-3 gap-2 sm:w-[360px] sm:shrink-0">
+            <div class="rounded-2xl bg-[#1D4ED8]/75 px-2.5 py-2.5 sm:px-3">
+                <p class="text-lg font-black leading-none sm:text-2xl">{{ $pendingQuizzesCount }}</p>
+                <p class="mt-1 text-[11px] font-bold leading-tight text-blue-50">Menunggu</p>
             </div>
-            <div class="rounded-2xl bg-[#1D4ED8]/75 px-3 py-2.5">
-                <p class="text-xl font-black leading-none sm:text-2xl">{{ $approvedQuizzesCount }}</p>
-                <p class="mt-1 text-[8px] font-black uppercase leading-tight tracking-wide text-blue-50 sm:text-[9px]">Disetujui</p>
+            <div class="rounded-2xl bg-[#1D4ED8]/75 px-2.5 py-2.5 sm:px-3">
+                <p class="text-lg font-black leading-none sm:text-2xl">{{ $approvedQuizzesCount }}</p>
+                <p class="mt-1 text-[11px] font-bold leading-tight text-blue-50">Disetujui</p>
             </div>
-            <div class="rounded-2xl bg-[#1D4ED8]/75 px-3 py-2.5">
-                <p class="text-xl font-black leading-none sm:text-2xl">{{ $rejectedQuizzesCount }}</p>
-                <p class="mt-1 text-[8px] font-black uppercase leading-tight tracking-wide text-blue-50 sm:text-[9px]">Ditolak</p>
+            <div class="rounded-2xl bg-[#1D4ED8]/75 px-2.5 py-2.5 sm:px-3">
+                <p class="text-lg font-black leading-none sm:text-2xl">{{ $rejectedQuizzesCount }}</p>
+                <p class="mt-1 text-[11px] font-bold leading-tight text-blue-50">Ditolak</p>
             </div>
         </div>
     </header>
 
-    <div class="flex min-h-5 items-center gap-2 px-1 text-[10px] font-semibold sm:text-[11px]">
+    <div class="flex min-h-5 items-center gap-2 px-1 text-xs font-semibold">
         @if($pendingTopicsCount === 0)
             <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white" aria-hidden="true">✓</span>
             <p class="text-slate-500">Tidak ada topik baru yang menunggu persetujuan.</p>
@@ -48,9 +48,9 @@
                 ] as $filter => $label)
                     <a href="{{ route('admin.ai-recommendations.index', ['filter' => $filter, 'q' => $topicSearch, 'kelas' => $classFilter]) }}"
                        @if($queueFilter === $filter) aria-current="page" @endif
-                       class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-black transition sm:text-[11px] {{ $queueFilter === $filter ? 'border-[#2F6BEA] bg-[#2F6BEA] text-white shadow-sm' : 'border-[#E8DDCB] bg-white text-slate-700 hover:bg-[#FFFAF1]' }}">
+                       class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-black transition {{ $queueFilter === $filter ? 'border-[#2F6BEA] bg-[#2F6BEA] text-white shadow-sm' : 'border-[#E8DDCB] bg-white text-slate-700 hover:bg-[#FFFAF1]' }}">
                         {{ $label }}
-                        <span class="rounded-full px-1.5 py-0.5 text-[9px] {{ $queueFilter === $filter ? 'bg-white/20 text-white' : 'bg-[#F3EEE5] text-slate-600' }}">
+                        <span class="rounded-full px-1.5 py-0.5 text-[11px] {{ $queueFilter === $filter ? 'bg-white/20 text-white' : 'bg-[#F3EEE5] text-slate-600' }}">
                             {{ $queueCounts[$filter] }}
                         </span>
                     </a>
@@ -67,12 +67,12 @@
                     </svg>
                     <input id="topic-search" type="search" name="q" value="{{ $topicSearch }}"
                            placeholder="Cari topik"
-                           class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[11px] text-slate-700 outline-none ring-0 placeholder:text-slate-500 focus:ring-0">
+                           class="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs text-slate-700 outline-none ring-0 placeholder:text-slate-500 focus:ring-0 sm:text-sm">
                     <button type="submit" class="sr-only">Cari</button>
                 </div>
-                <label for="class-filter" class="text-[10px] font-bold text-slate-600">Kelas</label>
+                <label for="class-filter" class="text-xs font-bold text-slate-600">Kelas</label>
                 <select id="class-filter" name="kelas" onchange="this.form.submit()"
-                        class="rounded-full border border-[#E8DDCB] bg-white py-2 pl-3 pr-8 text-[11px] font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                        class="rounded-full border border-[#E8DDCB] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:text-sm">
                     <option value="all" @selected($classFilter === 'all')>Semua kelas</option>
                     @foreach($classOptions as $grade)
                         <option value="{{ $grade }}" @selected($classFilter === (string) $grade)>Kelas {{ $grade }}</option>
@@ -110,15 +110,15 @@
                     <article class="grid min-w-0 grid-cols-1 items-center gap-3 rounded-[20px] border border-[#F0E7DA] bg-white p-3.5 shadow-sm sm:p-4 xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:gap-4">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[9px] font-bold text-slate-600">
+                                <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[11px] font-bold text-slate-600">
                                     Kelas {{ $topic->kelas_level }} SD
                                 </span>
                                 @if($isNewTopic)
-                                    <span class="rounded-full bg-blue-100 px-2.5 py-1 text-[9px] font-black text-blue-800">Topik baru</span>
+                                    <span class="rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-black text-blue-800">Topik baru</span>
                                 @elseif($topicStats['pending'] > 0)
-                                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-black text-amber-800">{{ $topicStats['pending'] }} soal menunggu</span>
+                                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{{ $topicStats['pending'] }} soal menunggu</span>
                                 @else
-                                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[9px] font-black text-emerald-800">Selesai ditinjau</span>
+                                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800">Selesai ditinjau</span>
                                 @endif
                             </div>
 
@@ -139,44 +139,44 @@
                                     </div>
                                 @endif
                             </div>
-                            <p class="mt-1 text-[10px] text-slate-500">
+                            <p class="mt-1 text-xs text-slate-500">
                                 {{ $reviewedQuestions }} dari {{ $totalQuestions }} soal sudah ditinjau
                             </p>
                         </div>
 
                         <div class="grid grid-cols-3 gap-1.5 xl:gap-2">
-                            <div class="min-w-[58px] rounded-xl border border-amber-200 bg-[#FFF7DF] px-2 py-2">
-                                <p class="text-[8px] font-black uppercase tracking-wide text-amber-800">Menunggu</p>
+                            <div class="min-w-[68px] rounded-xl border border-amber-200 bg-[#FFF7DF] px-2.5 py-2">
+                                <p class="text-[11px] font-bold text-amber-800">Menunggu</p>
                                 <p class="mt-0.5 text-lg font-black leading-none text-[#A53B12]">{{ $topicStats['pending'] }}</p>
                             </div>
-                            <div class="min-w-[58px] rounded-xl border border-emerald-200 bg-[#ECFBF4] px-2 py-2">
-                                <p class="text-[8px] font-black uppercase tracking-wide text-emerald-800">Disetujui</p>
+                            <div class="min-w-[68px] rounded-xl border border-emerald-200 bg-[#ECFBF4] px-2.5 py-2">
+                                <p class="text-[11px] font-bold text-emerald-800">Disetujui</p>
                                 <p class="mt-0.5 text-lg font-black leading-none text-emerald-700">{{ $topicStats['approved'] }}</p>
                             </div>
-                            <div class="min-w-[58px] rounded-xl border border-rose-200 bg-[#FFF1F1] px-2 py-2">
-                                <p class="text-[8px] font-black uppercase tracking-wide text-rose-800">Ditolak</p>
+                            <div class="min-w-[68px] rounded-xl border border-rose-200 bg-[#FFF1F1] px-2.5 py-2">
+                                <p class="text-[11px] font-bold text-rose-800">Ditolak</p>
                                 <p class="mt-0.5 text-lg font-black leading-none text-rose-700">{{ $topicStats['rejected'] }}</p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2 xl:min-w-[140px] xl:justify-end">
+                        <div class="flex flex-wrap gap-2 xl:min-w-[148px] xl:justify-end">
                             @if($isNewTopic)
                                 <form action="{{ route('admin.ai-recommendations.topics.approve', $topic) }}" method="POST" class="min-w-0 flex-1 xl:flex-none">
                                     @csrf
-                                    <button type="submit" class="w-full rounded-full bg-[#2F6BEA] px-3.5 py-2.5 text-[10px] font-black text-white transition hover:bg-blue-700">
+                                    <button type="submit" class="w-full rounded-full bg-[#2F6BEA] px-4 py-2.5 text-xs font-black text-white transition hover:bg-blue-700">
                                         Setujui topik
                                     </button>
                                 </form>
                                 <form action="{{ route('admin.ai-recommendations.topics.reject', $topic) }}" method="POST"
                                       onsubmit="return confirm('Tolak topik ini beserta semua soal yang masih menunggu?');">
                                     @csrf
-                                    <button type="submit" class="rounded-full border border-rose-200 px-3.5 py-2.5 text-[10px] font-bold text-rose-700 transition hover:bg-rose-50">
+                                    <button type="submit" class="rounded-full border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
                                         Tolak
                                     </button>
                                 </form>
                             @else
                                 <a href="{{ route('admin.ai-recommendations.topics.show', ['topic' => $topic, 'status' => $topicStats['pending'] > 0 ? 'pending' : 'all']) }}"
-                                   class="inline-flex w-full items-center justify-center gap-1 rounded-full px-3.5 py-2.5 text-[10px] font-black transition {{ $topicStats['pending'] > 0 ? 'bg-[#2F6BEA] text-white hover:bg-blue-700' : 'border border-blue-200 bg-white text-[#2F6BEA] hover:bg-blue-50' }}">
+                                   class="inline-flex w-full items-center justify-center gap-1 rounded-full px-4 py-2.5 text-xs font-black transition {{ $topicStats['pending'] > 0 ? 'bg-[#2F6BEA] text-white hover:bg-blue-700' : 'border border-blue-200 bg-white text-[#2F6BEA] hover:bg-blue-50' }}">
                                     {{ $topicStats['pending'] > 0 ? 'Tinjau '.$topicStats['pending'].' soal →' : 'Lihat riwayat' }}
                                 </a>
                             @endif
@@ -185,7 +185,7 @@
                 @endforeach
             </div>
 
-            <div class="flex flex-col gap-3 pt-1 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-3 pt-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                 <p>
                     Menampilkan {{ $queueItems->firstItem() ?? 0 }}–{{ $queueItems->lastItem() ?? 0 }} dari {{ $queueItems->total() }} topik
                 </p>

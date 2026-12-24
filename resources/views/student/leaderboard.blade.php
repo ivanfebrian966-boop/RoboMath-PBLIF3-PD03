@@ -19,7 +19,7 @@
             
             @if(auth()->user()->isSiswa() && isset($userRank))
             <div class="bg-white rounded-2xl p-4 sm:p-5 text-center min-w-[130px] sm:min-w-[150px] shadow-sm border border-amber-200/60 flex-shrink-0 self-center sm:self-auto">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Peringkat Kamu</p>
+                <p class="text-[11px] font-black uppercase tracking-wider text-slate-500">Peringkat Kamu</p>
                 <div class="text-3xl sm:text-4xl font-black text-[#001738] mt-0.5 leading-tight">#{{ $userRank }}</div>
                 <p class="text-xs text-slate-500 mt-0.5 font-bold">{{ number_format(auth()->user()->total_score ?? 0) }} Poin</p>
             </div>
@@ -39,7 +39,7 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <div class="text-[10px] font-black uppercase text-slate-500 tracking-wider">Total Skor</div>
+                <div class="text-[11px] font-black uppercase text-slate-500 tracking-wider">Total Skor</div>
                 <div class="text-2xl font-black text-[#001738] leading-tight">{{ number_format(auth()->user()->total_score ?? 0) }}</div>
                 <div class="text-[11px] text-slate-500 font-semibold truncate">Level {{ auth()->user()->level ?? 1 }} ({{ auth()->user()->level_name ?? 'Pemula' }})</div>
             </div>
@@ -54,13 +54,13 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <div class="text-[10px] font-black uppercase text-slate-500 tracking-wider">Akurasi Soal</div>
+                <div class="text-[11px] font-black uppercase text-slate-500 tracking-wider">Akurasi Soal</div>
                 <div class="text-2xl font-black text-[#001738] leading-tight">{{ $userAccuracy }}%</div>
                 <div class="text-[11px] text-slate-500 font-semibold truncate">{{ $correctAttempts }} benar dari {{ $totalAttempts }} soal</div>
             </div>
         </div>
 
-        {{-- Card 3: Ketuntasan Materi --}}
+        {{-- Card 3: Ketuntasan Soal --}}
         <div class="bg-white rounded-2xl p-4 sm:p-4.5 border-2 border-[#BFDBFE] shadow-xs flex items-center gap-3.5 hover:shadow-md transition">
             <div class="w-12 h-12 rounded-xl bg-[#3B82F6] flex items-center justify-center text-white flex-shrink-0 shadow-2xs">
                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
@@ -68,9 +68,9 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <div class="text-[10px] font-black uppercase text-slate-500 tracking-wider">Ketuntasan Materi</div>
+                <div class="text-[11px] font-black uppercase text-slate-500 tracking-wider">Ketuntasan Soal</div>
                 <div class="text-2xl font-black text-[#001738] leading-tight">{{ $progressPercent }}%</div>
-                <div class="text-[11px] text-slate-500 font-semibold truncate">{{ $completedLessons }} dari {{ $totalLessons }} materi</div>
+                <div class="text-[11px] text-slate-500 font-semibold truncate">{{ $completedQuizzes }} dari {{ $totalQuizzes }} soal</div>
             </div>
         </div>
     </div>
@@ -111,12 +111,12 @@
                     </div>
 
                     <div class="text-[11px] text-slate-400 font-semibold">
-                        {{ $tp->completed_count }} / {{ $tp->lessons_count }} soal selesai
+                        {{ $tp->completed_count }} / {{ $tp->quizzes_count }} soal selesai
                     </div>
                 </div>
             @empty
                 <div class="col-span-full p-8 text-center text-slate-400 font-bold text-xs">
-                    Belum ada topik materi yang tersedia.
+                    Belum ada soal yang siap dikerjakan pada topik tersedia.
                 </div>
             @endforelse
         </div>
@@ -126,7 +126,7 @@
     <div class="space-y-6 pt-2">
         <!-- Filter Baris Pill Sesuai Mockup -->
         <div class="flex items-center flex-wrap gap-2.5 items-center">
-            <span class="text-[10px] font-black uppercase text-slate-500 tracking-wider mr-1">Filter Kelas:</span>
+            <span class="text-[11px] font-black uppercase text-slate-500 tracking-wider mr-1">Filter Kelas:</span>
             
             <a href="{{ route('siswa.leaderboard', ['kelas' => 'all']) }}" 
                class="px-4 py-1.5 rounded-full text-xs font-black transition-all duration-200 {{ $kelasFilter === 'all' ? 'bg-[#001738] text-white shadow-xs' : 'bg-white border border-amber-200/80 text-slate-700 hover:border-amber-400 hover:text-amber-900' }}">
@@ -229,7 +229,7 @@
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-[#FAF6EF]/60 text-slate-400 uppercase font-black tracking-wider text-[10px] border-b border-amber-100">
+                        <thead class="bg-[#FAF6EF]/60 text-slate-400 uppercase font-black tracking-wider text-[11px] border-b border-amber-100">
                             <tr>
                                 <th class="px-5 sm:px-6 py-3.5 w-20">Peringkat</th>
                                 <th class="px-5 sm:px-6 py-3.5">Nama Siswa</th>
@@ -283,7 +283,7 @@
                                         <div class="font-black text-[#001738] text-xs sm:text-sm flex items-center gap-2">
                                             <span>{{ $student->name }}</span>
                                             @if($isMe)
-                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-[#FF8A00] text-white shadow-2xs">Kamu</span>
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[#FF8A00] text-white shadow-sm">Kamu</span>
                                             @endif
                                         </div>
                                     </div>

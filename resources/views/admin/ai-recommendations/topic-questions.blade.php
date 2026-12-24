@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-3 sm:space-y-4">
-    <a href="{{ route('admin.ai-recommendations.index') }}" class="inline-flex items-center gap-2 text-[11px] font-black text-[#2F6BEA] transition hover:text-blue-900">
+    <a href="{{ route('admin.ai-recommendations.index') }}" class="inline-flex items-center gap-2 text-xs font-black text-[#2F6BEA] transition hover:text-blue-900">
         <span aria-hidden="true">‹</span>
         Kembali ke daftar topik
     </a>
@@ -18,19 +18,19 @@
     <header class="flex flex-col gap-4 rounded-[22px] border border-[#F0E7DA] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
-                <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[9px] font-bold text-slate-600">Kelas {{ $topic->kelas_level }} SD</span>
+                <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[11px] font-bold text-slate-600">Kelas {{ $topic->kelas_level }} SD</span>
                 @if($pendingQuizzesCount === 0)
-                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[9px] font-black text-emerald-800">Selesai ditinjau</span>
+                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800">Selesai ditinjau</span>
                 @else
-                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-black text-amber-800">{{ $pendingQuizzesCount }} soal menunggu</span>
+                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{{ $pendingQuizzesCount }} soal menunggu</span>
                 @endif
-                <span class="text-[10px] text-slate-500">{{ $topic->category_label }}</span>
+                <span class="text-xs text-slate-500">{{ $topic->category_label }}</span>
             </div>
             <h1 class="mt-1.5 break-words text-lg font-black leading-snug text-slate-900 sm:text-xl">{{ $topic->title }}</h1>
         </div>
 
-        <div class="w-full shrink-0 sm:w-[280px]">
-            <div class="mb-1.5 flex items-center justify-between gap-3 text-[10px]">
+        <div class="w-full shrink-0 sm:w-[290px]">
+            <div class="mb-1.5 flex items-center justify-between gap-3 text-xs">
                 <span class="font-semibold text-slate-600">Sudah ditinjau</span>
                 <span class="whitespace-nowrap text-sm font-black text-slate-900">{{ $reviewedQuizzesCount }} / {{ $totalQuizzesCount }} soal</span>
             </div>
@@ -46,16 +46,16 @@
                     <span class="h-full bg-amber-500" style="width: {{ $pendingPercent }}%"></span>
                 @endif
             </div>
-            <div class="mt-1.5 flex flex-wrap gap-1 text-[9px] font-bold">
-                <span class="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">Disetujui {{ $approvedQuizzesCount }}</span>
-                <span class="rounded-full bg-rose-100 px-2 py-1 text-rose-800">Ditolak {{ $rejectedQuizzesCount }}</span>
-                <span class="rounded-full bg-amber-100 px-2 py-1 text-amber-800">Menunggu {{ $pendingQuizzesCount }}</span>
+            <div class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-emerald-800">Disetujui {{ $approvedQuizzesCount }}</span>
+                <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-rose-800">Ditolak {{ $rejectedQuizzesCount }}</span>
+                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800">Menunggu {{ $pendingQuizzesCount }}</span>
             </div>
         </div>
     </header>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <nav aria-label="Filter status soal" class="flex w-fit flex-wrap items-center gap-1 rounded-full border border-[#F0E7DA] bg-white p-1 text-[10px] shadow-sm sm:text-[11px]">
+        <nav aria-label="Filter status soal" class="flex w-fit flex-wrap items-center gap-1 rounded-full border border-[#F0E7DA] bg-white p-1 text-xs shadow-sm">
             @foreach([
                 'all' => ['Semua', $totalQuizzesCount],
                 'approved' => ['Disetujui', $approvedQuizzesCount],
@@ -70,16 +70,16 @@
                 </a>
             @endforeach
         </nav>
-        <p class="text-[10px] text-slate-500">Tinjau isi soal, pilihan jawaban, kunci, dan pembahasannya.</p>
+        <p class="text-xs text-slate-500">Tinjau isi soal, pilihan jawaban, kunci, dan pembahasannya.</p>
     </div>
 
     @if($pendingQuizzesCount > 0 && $statusFilter === 'pending')
         <div class="flex flex-col gap-2 rounded-2xl border border-emerald-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <p class="text-[10px] font-semibold text-slate-600">Periksa setiap soal sebelum diterbitkan kepada siswa.</p>
+            <p class="text-xs font-semibold text-slate-600">Periksa setiap soal sebelum diterbitkan kepada siswa.</p>
             <form action="{{ route('admin.ai-recommendations.topics.approve-all', $topic) }}" method="POST"
                   onsubmit="return confirm('Setujui dan terbitkan semua {{ $pendingQuizzesCount }} soal yang masih menunggu?');">
                 @csrf
-                <button type="submit" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                <button type="submit" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-xs font-black text-white transition hover:bg-emerald-800">
                     <span aria-hidden="true">✓</span>
                     Setujui semua menunggu
                 </button>
@@ -132,24 +132,24 @@
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-black text-violet-700">
                             {{ $quizzes->firstItem() + $index }}
                         </span>
-                        <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-slate-600">
+                        <span class="rounded-full bg-[#F3EEE5] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-slate-600">
                             {{ $quiz->type_label }}
                         </span>
-                        <span class="ml-auto rounded-full px-2.5 py-1 text-[9px] font-black {{ $statusColor }}">
+                        <span class="ml-auto rounded-full px-2.5 py-1 text-[11px] font-black {{ $statusColor }}">
                             {{ $statusLabel }}
                         </span>
                     </div>
 
-                    <h2 class="text-xs font-black leading-relaxed text-slate-900 sm:text-[13px]">{{ $quiz->question }}</h2>
+                    <h2 class="text-sm font-black leading-relaxed text-slate-900">{{ $quiz->question }}</h2>
 
                     @if(!empty($options))
                         <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                             @foreach($options as $option)
-                                <div class="flex min-w-0 items-start gap-2 rounded-xl border px-2.5 py-2 text-[10px] leading-relaxed
+                                <div class="flex min-w-0 items-start gap-2 rounded-xl border px-2.5 py-2 text-xs leading-relaxed
                                     {{ $option['key'] === $correctAnswer
                                         ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                         : 'border-[#F0E7DA] bg-white text-slate-700' }}">
-                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F3EEE5] text-[9px] font-black text-slate-600">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F3EEE5] text-[11px] font-black text-slate-600">
                                         {{ $option['key'] }}
                                     </span>
                                     <span class="min-w-0 flex-1 pt-0.5">{{ $option['text'] }}</span>
@@ -162,13 +162,13 @@
                     @endif
 
                     @if($quiz->explanation)
-                        <div class="rounded-xl bg-[#FAF6EE] px-3 py-2.5 text-[10px] leading-relaxed text-slate-600">
+                        <div class="rounded-xl bg-[#FAF6EE] px-3 py-2.5 text-xs leading-relaxed text-slate-600">
                             <strong class="text-slate-800">Pembahasan ·</strong> {{ Str::limit($quiz->explanation, 240) }}
                         </div>
                     @endif
 
                     @if($quiz->review_status === 'rejected')
-                        <div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[10px] leading-relaxed text-rose-800">
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-relaxed text-rose-800">
                             <strong>Alasan ditolak ·</strong>
                             {{ $quiz->admin_notes ?: 'Alasan penolakan belum dicatat.' }}
                         </div>
@@ -177,28 +177,28 @@
                     @if($quiz->review_status === 'pending')
                         <div class="mt-auto flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-start sm:justify-between">
                             <details class="min-w-0 flex-1">
-                                <summary class="w-fit cursor-pointer list-none rounded-full border border-rose-200 px-4 py-2 text-[10px] font-black text-rose-700 transition hover:bg-rose-50">
+                                <summary class="w-fit cursor-pointer list-none rounded-full border border-rose-200 px-4 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-50">
                                     Tolak soal
                                 </summary>
                                 <form action="{{ route('admin.ai-recommendations.quizzes.reject', $quiz) }}" method="POST" class="mt-2 space-y-2">
                                     @csrf
-                                    <label for="rejection-reason-{{ $quiz->id }}" class="block text-[10px] font-bold text-slate-700">
+                                    <label for="rejection-reason-{{ $quiz->id }}" class="block text-xs font-bold text-slate-700">
                                         Alasan penolakan <span class="text-rose-600">(wajib)</span>
                                     </label>
                                     <textarea id="rejection-reason-{{ $quiz->id }}" name="admin_notes" rows="2" maxlength="500" required
                                               placeholder="Jelaskan bagian soal yang perlu diperbaiki..."
-                                              class="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-[10px] leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100">{{ old('admin_notes') }}</textarea>
+                                              class="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 sm:text-sm">{{ old('admin_notes') }}</textarea>
                                     @error('admin_notes')
-                                        <p class="text-[10px] font-semibold text-rose-700">{{ $message }}</p>
+                                        <p class="text-xs font-semibold text-rose-700">{{ $message }}</p>
                                     @enderror
-                                    <button type="submit" class="rounded-full bg-rose-600 px-4 py-2 text-[10px] font-black text-white transition hover:bg-rose-700">
+                                    <button type="submit" class="rounded-full bg-rose-600 px-4 py-2 text-xs font-black text-white transition hover:bg-rose-700">
                                         Simpan alasan & tolak
                                     </button>
                                 </form>
                             </details>
                             <form action="{{ route('admin.ai-recommendations.quizzes.approve', $quiz) }}" method="POST" class="sm:pt-0.5">
                                 @csrf
-                                <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-xs font-black text-white transition hover:bg-emerald-800">
                                     <span aria-hidden="true">✓</span>
                                     Setujui soal
                                 </button>
@@ -209,7 +209,7 @@
             @endforeach
         </div>
 
-        <div class="pt-1 text-[10px]">{{ $quizzes->withQueryString()->links() }}</div>
+        <div class="pt-1 text-xs">{{ $quizzes->withQueryString()->links() }}</div>
     @endif
 </div>
 @endsection

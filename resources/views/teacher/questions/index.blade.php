@@ -19,16 +19,16 @@
 
     <div class="grid grid-cols-1 divide-y divide-slate-100 rounded-[1.7rem] border border-slate-200 bg-white px-5 shadow-sm md:grid-cols-3 md:divide-x md:divide-y-0 md:px-2">
         <div class="px-4 py-4 md:px-6">
-            <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Soal ditemukan</p>
-            <p class="mt-1 text-3xl font-black text-violet-700">{{ $stats['total'] }}</p>
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-500">Soal ditemukan</p>
+            <p class="mt-1 text-2xl font-black text-violet-700 sm:text-3xl">{{ $stats['total'] }}</p>
         </div>
         <div class="px-4 py-4 md:px-6">
-            <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Soal mudah</p>
-            <p class="mt-1 text-3xl font-black text-blue-700">{{ $stats['mudah'] }}</p>
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-500">Soal mudah</p>
+            <p class="mt-1 text-2xl font-black text-blue-700 sm:text-3xl">{{ $stats['mudah'] }}</p>
         </div>
         <div class="px-4 py-4 md:px-6">
-            <p class="text-[10px] font-black uppercase tracking-widest text-slate-500">Soal sulit</p>
-            <p class="mt-1 text-3xl font-black text-red-700">{{ $stats['sulit'] }}</p>
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-500">Soal sulit</p>
+            <p class="mt-1 text-2xl font-black text-red-700 sm:text-3xl">{{ $stats['sulit'] }}</p>
         </div>
     </div>
 
@@ -67,7 +67,7 @@
             <h2 class="font-black text-slate-800">Daftar soal</h2>
             <div class="flex items-center gap-2">
                 @if($topicFilter || $difficultyFilter || $search !== '')
-                    <a href="{{ route('guru.bank-soal.index') }}" class="text-[10px] font-black text-violet-700 hover:text-violet-900">Reset filter</a>
+                    <a href="{{ route('guru.bank-soal.index') }}" class="text-xs font-black text-violet-700 hover:text-violet-900">Reset filter</a>
                 @endif
                 <span class="rounded-full border border-violet-100 bg-white px-3 py-1 text-xs font-black text-violet-700">
                     {{ $quizzes->total() }} soal
@@ -84,7 +84,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[850px] text-left">
                 <thead class="border-b border-slate-100 bg-white">
-                    <tr class="text-[9px] font-black uppercase tracking-wider text-slate-500">
+                    <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">
                             <th class="w-14 px-5 py-3 text-center">No</th>
                             <th class="px-4 py-3">Soal</th>
                             <th class="px-4 py-3">Topik</th>
@@ -103,22 +103,22 @@
                                 </td>
                                 <td class="max-w-xs px-4 py-4">
                                     <p class="line-clamp-2 text-xs font-black leading-relaxed text-slate-900">{{ strip_tags($quiz->question) }}</p>
-                                    <p class="mt-1 text-[10px] font-semibold text-slate-400">
+                                    <p class="mt-1 text-[11px] font-semibold text-slate-400">
                                         {{ is_array($quiz->options) ? count($quiz->options) : 0 }} pilihan jawaban
                                         @if($quiz->explanation) · ada pembahasan @endif
                                     </p>
                                 </td>
                                 <td class="px-4 py-4">
                                     <p class="text-xs font-black text-slate-800">{{ $quiz->topic->title ?? '-' }}</p>
-                                    <p class="mt-1 text-[10px] font-bold text-slate-400">Kelas {{ $quiz->topic->kelas_level ?? '-' }} SD</p>
+                                    <p class="mt-1 text-[11px] font-bold text-slate-400">Kelas {{ $quiz->topic->kelas_level ?? '-' }} SD</p>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <span class="inline-flex rounded-lg bg-slate-100 px-2.5 py-1 text-[9px] font-black uppercase text-slate-600">
+                                    <span class="inline-flex rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-black uppercase text-slate-600">
                                         Pilihan ganda
                                     </span>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase {{ $quiz->difficulty === 'mudah' ? 'bg-emerald-100 text-emerald-800' : ($quiz->difficulty === 'sedang' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-black uppercase {{ $quiz->difficulty === 'mudah' ? 'bg-emerald-100 text-emerald-800' : ($quiz->difficulty === 'sedang' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
                                         {{ ucfirst($quiz->difficulty) }}
                                     </span>
                                 </td>

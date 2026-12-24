@@ -23,45 +23,45 @@
     <!-- ======================================================== -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
         {{-- Card 1: Total Siswa --}}
-        <div class="bg-white rounded-2xl p-5 border border-amber-200/90 shadow-2xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-xs"
+        <div class="bg-white rounded-2xl p-5 border border-amber-200/90 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-sm"
                  style="background-color: #FF9500;">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                 </svg>
             </div>
             <div>
-                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">TOTAL SISWA</div>
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400">TOTAL SISWA</div>
                 <div class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-0.5">{{ $totalSiswa }}</div>
                 <div class="text-xs text-slate-400 font-medium mt-0.5">Akun siswa terdaftar aktif</div>
             </div>
         </div>
 
         {{-- Card 2: Total Guru --}}
-        <div class="bg-white rounded-2xl p-5 border border-blue-200/90 shadow-2xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-xs"
+        <div class="bg-white rounded-2xl p-5 border border-blue-200/90 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-sm"
                  style="background-color: #3B82F6;">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm0 0v6"/>
                 </svg>
             </div>
             <div>
-                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">TOTAL GURU</div>
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400">TOTAL GURU</div>
                 <div class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-0.5">{{ $totalGuru }}</div>
                 <div class="text-xs text-slate-400 font-medium mt-0.5">Pendidik pengampu kelas</div>
             </div>
         </div>
 
         {{-- Card 3: Akun Nonaktif --}}
-        <div class="bg-white rounded-2xl p-5 border border-rose-200/90 shadow-2xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-xs"
+        <div class="bg-white rounded-2xl p-5 border border-rose-200/90 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white shadow-sm"
                  style="background-color: #EF4444;">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
                 </svg>
             </div>
             <div>
-                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">AKUN NONAKTIF</div>
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400">AKUN NONAKTIF</div>
                 <div class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-0.5">{{ $totalInactive }}</div>
                 <div class="text-xs text-slate-400 font-medium mt-0.5">Akses ditangguhkan</div>
             </div>
@@ -79,7 +79,7 @@
             @endif
             <div class="relative">
                 <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama atau email pengguna..."
-                       class="w-full bg-white border border-slate-200 text-slate-800 rounded-2xl pl-12 pr-10 py-3 text-sm font-semibold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 shadow-xs transition-all">
+                       class="w-full bg-white border border-slate-200 text-slate-800 rounded-2xl pl-12 pr-10 py-3 text-sm font-semibold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 shadow-sm transition-all">
                 <svg class="w-5 h-5 text-slate-400 absolute left-4 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
@@ -97,14 +97,14 @@
             <div class="inline-flex p-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 gap-1 flex-shrink-0">
                 {{-- Semua Aktor --}}
                 <a href="{{ route('admin.users.index', array_filter(['role' => 'all', 'search' => $search])) }}"
-                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
+                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
                     <span>Semua</span>
                     <span class="text-[11px] {{ $roleFilter === 'all' ? 'text-slate-500' : 'text-slate-400' }}">({{ $totalSiswa + $totalGuru }})</span>
                 </a>
 
                 {{-- Guru --}}
                 <a href="{{ route('admin.users.index', array_filter(['role' => 'guru', 'search' => $search])) }}"
-                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'guru' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
+                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'guru' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
                     <span class="w-2 h-2 rounded-full" style="background-color: #3B82F6;"></span>
                     <span>Guru</span>
                     <span class="text-[11px] {{ $roleFilter === 'guru' ? 'text-blue-500' : 'text-slate-400' }}">({{ $totalGuru }})</span>
@@ -112,7 +112,7 @@
 
                 {{-- Siswa --}}
                 <a href="{{ route('admin.users.index', array_filter(['role' => 'siswa', 'search' => $search])) }}"
-                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'siswa' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
+                   class="px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer {{ $roleFilter === 'siswa' ? 'bg-white text-amber-600 shadow-sm' : 'text-slate-500 hover:text-slate-900' }}">
                     <span class="w-2 h-2 rounded-full" style="background-color: #FF9500;"></span>
                     <span>Siswa</span>
                     <span class="text-[11px] {{ $roleFilter === 'siswa' ? 'text-amber-500' : 'text-slate-400' }}">({{ $totalSiswa }})</span>
@@ -139,7 +139,7 @@
         {{-- Card Header --}}
         <div class="flex items-center justify-between pb-1">
             <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">Daftar Akun Pengguna</h2>
-            <span class="px-3.5 py-1 rounded-full text-xs font-black shadow-2xs"
+            <span class="px-3.5 py-1 rounded-full text-xs font-black shadow-sm"
                   style="background-color: #FEF3C7; color: #B45309;">
                 {{ $users->total() }} Pengguna
             </span>
@@ -152,7 +152,7 @@
         @else
             <div class="overflow-x-auto -mx-5 sm:-mx-6">
                 <table class="w-full text-left text-xs min-w-[700px]">
-                    <thead class="bg-[#FAF8F5] border-y border-slate-100 text-[10px] sm:text-[11px] font-black tracking-wider text-slate-400 uppercase">
+                    <thead class="bg-[#FAF8F5] border-y border-slate-100 text-[11px] font-black tracking-wider text-slate-400 uppercase">
                         <tr>
                             <th class="py-3 px-5 sm:px-6">NAMA & EMAIL</th>
                             <th class="py-3 px-4">PERAN</th>
@@ -193,17 +193,17 @@
                                 {{-- PERAN (CAPSULE PILL) --}}
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if($u->role === 'guru')
-                                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider inline-block"
+                                        <span class="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider inline-block"
                                               style="background-color: #DBEAFE; color: #2563EB;">
                                             GURU
                                         </span>
                                     @elseif($u->role === 'siswa')
-                                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider inline-block"
+                                        <span class="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider inline-block"
                                               style="background-color: #FEF3C7; color: #D97706;">
                                             SISWA
                                         </span>
                                     @else
-                                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider inline-block"
+                                        <span class="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider inline-block"
                                               style="background-color: #F1F5F9; color: #475569;">
                                             ADMIN
                                         </span>
@@ -250,7 +250,7 @@
                                                     is_active: {{ $u->is_active ? 'true' : 'false' }}
                                                 }; editModal = true;"
                                                 title="Edit Data"
-                                                class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-2xs"
+                                                class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-sm"
                                                 style="background-color: #EFF6FF; color: #3B82F6;">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
@@ -263,7 +263,7 @@
                                             @csrf
                                             <button type="submit"
                                                     title="{{ $u->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}"
-                                                    class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-2xs"
+                                                    class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-sm"
                                                     style="background-color: #FEF3C7; color: #D97706;">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
@@ -278,7 +278,7 @@
                                             @method('DELETE')
                                             <button type="submit"
                                                     title="Hapus Akun"
-                                                    class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-2xs"
+                                                    class="w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 active:scale-95 cursor-pointer shadow-sm"
                                                     style="background-color: #FEE2E2; color: #EF4444;">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -309,7 +309,7 @@
                         </span>
                     @else
                         <a href="{{ $users->previousPageUrl() }}"
-                           class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shadow-2xs"
+                           class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shadow-sm"
                            title="Halaman sebelumnya">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
@@ -324,13 +324,13 @@
                     @endphp
                     @for($i = $start; $i <= $end; $i++)
                         @if($i == $users->currentPage())
-                            <span class="w-8 h-8 rounded-xl font-black text-xs text-white flex items-center justify-center shadow-xs"
+                            <span class="w-8 h-8 rounded-xl font-black text-xs text-white flex items-center justify-center shadow-sm"
                                   style="background-color: #10B981;">
                                 {{ $i }}
                             </span>
                         @else
                             <a href="{{ $users->url($i) }}"
-                               class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center transition shadow-2xs">
+                               class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center transition shadow-sm">
                                 {{ $i }}
                             </a>
                         @endif
@@ -339,7 +339,7 @@
                     {{-- Tombol Halaman Berikutnya (Ikon Chevron Kanan) --}}
                     @if($users->hasMorePages())
                         <a href="{{ $users->nextPageUrl() }}"
-                           class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shadow-2xs"
+                           class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shadow-sm"
                            title="Halaman berikutnya">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
@@ -379,25 +379,25 @@
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Nama Lengkap</label>
                     <input type="text" name="name" required placeholder="Contoh: Budi Santoso"
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Email</label>
                     <input type="email" name="email" required placeholder="nama@robomath.id"
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kata Sandi (Password)</label>
                     <input type="password" name="password" required placeholder="Minimal 6 karakter"
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Peran (Role)</label>
                     <select name="role" x-model="role" required
-                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="siswa">Siswa</option>
                         <option value="guru">Guru</option>
                     </select>
@@ -406,7 +406,7 @@
                 <div x-show="role === 'siswa'">
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kelas SD</label>
                     <select name="kelas"
-                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         @foreach([3] as $i)
                             <option value="{{ $i }}">Kelas {{ $i }} SD</option>
                         @endforeach
@@ -451,25 +451,25 @@
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Nama Lengkap</label>
                     <input type="text" name="name" x-model="editUser.name" required
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Email</label>
                     <input type="email" name="email" x-model="editUser.email" required
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kata Sandi Baru <span class="text-slate-400 font-normal">(opsional)</span></label>
                     <input type="password" name="password" placeholder="Kosongkan jika tidak diubah"
-                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                           class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                 </div>
 
                 <div>
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Peran (Role)</label>
                     <select name="role" x-model="editUser.role" required
-                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         <option value="siswa">Siswa</option>
                         <option value="guru">Guru</option>
                     </select>
@@ -478,7 +478,7 @@
                 <div x-show="editUser.role === 'siswa'">
                     <label class="block text-xs font-black text-slate-700 uppercase mb-1.5">Kelas SD</label>
                     <select name="kelas" x-model="editUser.kelas"
-                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
+                            class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-emerald-500 focus:bg-white focus:outline-none transition-all">
                         @foreach([3] as $i)
                             <option value="{{ $i }}">Kelas {{ $i }} SD</option>
                         @endforeach

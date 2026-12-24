@@ -28,7 +28,7 @@ $chips = [
         <div class="flex items-center justify-center gap-2 sm:gap-2.5 my-0.5" aria-hidden="true">
             @foreach ($chips as $chip)
                 <span 
-                    class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-sm sm:text-base font-black shadow-xs transition-all duration-200 hover:-translate-y-1 hover:scale-110 cursor-default select-none {{ $chip['rot'] }}"
+                    class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-sm sm:text-base font-black shadow-sm transition-all duration-200 hover:-translate-y-1 hover:scale-110 cursor-default select-none {{ $chip['rot'] }}"
                     style="background-color: {{ $chip['bg'] }}; color: {{ $chip['text'] }};"
                 >
                     {{ $chip['sym'] }}

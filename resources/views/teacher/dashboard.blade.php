@@ -8,12 +8,12 @@
     <!-- Teacher Header -->
     <div class="flex flex-col gap-5 rounded-[24px] bg-[#3478F6] px-5 py-5 text-white shadow-[0_10px_24px_rgba(52,120,246,0.22)] sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <div class="max-w-2xl space-y-1.5">
-            <h1 class="text-2xl font-black tracking-tight sm:text-3xl">Dashboard Guru</h1>
-            <p class="max-w-xl text-[11px] font-semibold leading-relaxed text-blue-50 sm:text-xs">
+            <h1 class="text-xl font-black tracking-tight sm:text-3xl">Dashboard Guru</h1>
+            <p class="max-w-xl text-xs font-semibold leading-relaxed text-blue-50 sm:text-sm">
                 Ringkasan kelas, daftar siswa aktif, dan pantauan aktivitas latihan matematika secara real-time.
             </p>
         </div>
-        <a href="{{ route('guru.leaderboard') }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-[10px] font-black text-slate-900 shadow-sm transition hover:bg-blue-50">
+        <a href="{{ route('guru.leaderboard') }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-black text-slate-900 shadow-sm transition hover:bg-blue-50">
             Progres & leaderboard
             <span aria-hidden="true">&rarr;</span>
         </a>
@@ -22,19 +22,19 @@
     <!-- Overview Statistics -->
     <div class="grid grid-cols-1 divide-y divide-[#F1EDE5] overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div class="space-y-1 px-5 py-4 sm:px-6">
-            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Total siswa terpantau</span>
-            <div class="text-3xl font-extrabold leading-none text-blue-700">{{ $totalStudents }} <span class="text-sm font-bold text-slate-500">siswa</span></div>
-            <p class="text-[10px] font-medium text-slate-500">Di seluruh kelas binaan</p>
+            <span class="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">Total siswa terpantau</span>
+            <div class="text-2xl font-extrabold leading-none text-blue-700 sm:text-3xl">{{ $totalStudents }} <span class="text-xs font-bold text-slate-500 sm:text-sm">siswa</span></div>
+            <p class="text-xs font-medium text-slate-500">Di seluruh kelas binaan</p>
         </div>
         <div class="space-y-1 px-5 py-4 sm:px-6">
-            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Rata-rata skor</span>
-            <div class="text-3xl font-extrabold leading-none text-amber-700">{{ number_format(round($avgScore)) }} <span class="text-sm font-bold text-slate-500">poin</span></div>
-            <p class="text-[10px] font-medium text-slate-500">Hasil latihan keseluruhan</p>
+            <span class="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">Rata-rata skor</span>
+            <div class="text-2xl font-extrabold leading-none text-amber-700 sm:text-3xl">{{ number_format(round($avgScore)) }} <span class="text-xs font-bold text-slate-500 sm:text-sm">poin</span></div>
+            <p class="text-xs font-medium text-slate-500">Hasil latihan keseluruhan</p>
         </div>
         <div class="space-y-1 px-5 py-4 sm:px-6">
-            <span class="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Akurasi keseluruhan</span>
-            <div class="text-3xl font-extrabold leading-none text-blue-700">{{ $overallAccuracy }}%</div>
-            <p class="text-[10px] font-medium text-slate-500">Tingkat kebenaran jawaban</p>
+            <span class="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">Akurasi keseluruhan</span>
+            <div class="text-2xl font-extrabold leading-none text-blue-700 sm:text-3xl">{{ $overallAccuracy }}%</div>
+            <p class="text-xs font-medium text-slate-500">Tingkat kebenaran jawaban</p>
         </div>
     </div>
 
@@ -42,17 +42,17 @@
     <section class="space-y-3" aria-labelledby="completion-charts-heading">
         <div class="space-y-0.5">
             <h2 id="completion-charts-heading" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Ketuntasan materi</h2>
-            <p class="text-[10px] sm:text-[11px] font-medium text-slate-500">Persentase materi yang telah diselesaikan siswa dari total materi di kelasnya.</p>
+            <p class="text-xs font-medium text-slate-500">Persentase materi yang telah diselesaikan siswa dari total materi di kelasnya.</p>
         </div>
 
         <div class="grid grid-cols-1 gap-3 lg:grid-cols-5">
             <div class="space-y-3 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5 lg:col-span-3">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h3 class="font-extrabold text-slate-900">Ketuntasan per siswa</h3>
-                        <p class="text-[10px] font-semibold text-slate-400">Progres penyelesaian materi siswa</p>
+                        <h3 class="text-sm font-extrabold text-slate-900">Ketuntasan per siswa</h3>
+                        <p class="text-xs font-semibold text-slate-400">Progres penyelesaian materi siswa</p>
                     </div>
-                    <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-extrabold text-slate-600">
+                    <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600">
                         {{ $studentCompletionStats->max('total_lessons') ?? 0 }} materi
                     </span>
                 </div>
@@ -62,12 +62,12 @@
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="min-w-0">
-                                    <p class="truncate text-[11px] font-extrabold text-slate-900">{{ $stat['name'] }}</p>
-                                    <p class="truncate text-[9px] font-medium text-slate-500">
+                                    <p class="truncate text-xs font-extrabold text-slate-900">{{ $stat['name'] }}</p>
+                                    <p class="truncate text-[11px] font-medium text-slate-500">
                                         {{ $stat['email'] }} · Kelas {{ $stat['kelas'] }} SD
                                     </p>
                                 </div>
-                                <span class="shrink-0 text-[10px] font-extrabold text-emerald-700">{{ $stat['percentage'] }}%</span>
+                                <span class="shrink-0 text-xs font-extrabold text-emerald-700">{{ $stat['percentage'] }}%</span>
                             </div>
                             <div
                                 class="h-1.5 overflow-hidden rounded-full bg-[#F0E8D8]"
@@ -81,7 +81,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="rounded-xl border border-amber-100 bg-[#FFF8E8] p-3 text-[10px] leading-relaxed text-amber-900">
+                        <p class="rounded-xl border border-amber-100 bg-[#FFF8E8] p-3 text-xs leading-relaxed text-amber-900">
                             Belum ada siswa yang tuntas. Bar akan terisi setelah siswa menyelesaikan materi.
                         </p>
                     @endforelse
@@ -90,7 +90,7 @@
 
             <div class="flex flex-col items-center justify-center gap-3 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5 lg:col-span-2">
                 <div class="w-full space-y-1">
-                    <h3 class="text-xs font-extrabold text-slate-900">Ketuntasan seluruh kelas</h3>
+                    <h3 class="text-sm font-extrabold text-slate-900">Ketuntasan seluruh kelas</h3>
                 </div>
 
                 <div
@@ -102,18 +102,18 @@
                     <div class="grid h-24 w-24 place-items-center rounded-full bg-white text-center">
                         <div>
                             <div class="text-2xl font-extrabold text-slate-900">{{ $overallCompletionPercentage }}%</div>
-                            <div class="text-[8px] font-extrabold uppercase tracking-wider text-slate-500">Tuntas</div>
+                            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tuntas</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid w-full grid-cols-2 gap-2 text-xs">
                     <div class="flex flex-col gap-0.5 rounded-xl bg-[#CFFAE9] p-2.5">
-                        <span class="text-[8px] font-extrabold uppercase tracking-wider text-emerald-800">Selesai</span>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Selesai</span>
                         <span class="text-xs font-extrabold text-emerald-950">{{ $totalCompletedLessons }} materi</span>
                     </div>
                     <div class="flex flex-col gap-0.5 rounded-xl bg-slate-100 p-2.5">
-                        <span class="text-[8px] font-extrabold uppercase tracking-wider text-slate-500">Belum</span>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Belum</span>
                         <span class="text-xs font-extrabold text-slate-800">{{ $totalRemainingLessons }} materi</span>
                     </div>
                 </div>
@@ -121,7 +121,7 @@
                 @if($totalAvailableLessons === 0)
                     <p class="text-center text-xs font-semibold text-slate-400">Belum ada materi aktif yang tersedia untuk siswa.</p>
                 @else
-                    <p class="text-center text-[9px] font-medium text-slate-500">{{ $totalStudents }} siswa · {{ $totalAvailableLessons }} materi</p>
+                    <p class="text-center text-xs font-medium text-slate-500">{{ $totalStudents }} siswa · {{ $totalAvailableLessons }} materi</p>
                 @endif
             </div>
         </div>
@@ -136,20 +136,20 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-6h6v6" />
                     </svg>
                 </span>
-                <h3 class="text-[11px] font-extrabold leading-tight text-slate-900">Ringkasan tingkat kelas</h3>
+                <h3 class="text-xs font-extrabold leading-tight text-slate-900">Ringkasan tingkat kelas</h3>
             </div>
             @forelse($classStats as $cs)
                 <div class="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F3] p-3">
                     <div>
-                        <p class="text-[11px] font-extrabold text-slate-900">Kelas {{ $cs['kelas'] }} SD</p>
-                        <p class="text-[9px] font-medium text-slate-500">{{ $cs['count'] }} siswa · akurasi {{ $cs['accuracy'] }}%</p>
+                        <p class="text-xs font-extrabold text-slate-900">Kelas {{ $cs['kelas'] }} SD</p>
+                        <p class="text-[11px] font-medium text-slate-500">{{ $cs['count'] }} siswa · akurasi {{ $cs['accuracy'] }}%</p>
                     </div>
-                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[9px] font-black text-emerald-800">Aktif</span>
+                    <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800">Aktif</span>
                 </div>
             @empty
                 <p class="rounded-2xl border border-dashed border-slate-200 p-3 text-xs text-slate-500">Belum ada siswa di kelas yang Anda ajar.</p>
             @endforelse
-            <a href="{{ route('guru.classes.index') }}" class="inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-700 hover:text-emerald-900">
+            <a href="{{ route('guru.classes.index') }}" class="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 hover:text-emerald-900">
                 Kelola kelas & kode kelas <span aria-hidden="true">&rarr;</span>
             </a>
         </section>
@@ -161,25 +161,25 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z" />
                     </svg>
                 </span>
-                <h3 class="text-[11px] font-extrabold leading-tight text-slate-900">Aktivitas latihan siswa terkini</h3>
+                <h3 class="text-xs font-extrabold leading-tight text-slate-900">Aktivitas latihan siswa terkini</h3>
             </div>
             @forelse($recentActivities->take(2) as $act)
                 <div class="rounded-2xl border border-dashed border-amber-200 bg-amber-50/50 p-3">
                     <p class="text-xs font-black text-slate-800">{{ $act->user->name ?? 'Siswa' }}</p>
-                    <p class="text-[10px] text-slate-600">Topik: {{ $act->quiz->topic->title ?? 'Matematika' }}</p>
+                    <p class="text-[11px] text-slate-600">Topik: {{ $act->quiz->topic->title ?? 'Matematika' }}</p>
                     <div class="mt-1 flex items-center justify-between gap-2">
-                        <span class="text-[10px] text-slate-400">{{ $act->created_at->diffForHumans() }}</span>
+                        <span class="text-[11px] text-slate-400">{{ $act->created_at->diffForHumans() }}</span>
                         @if($act->is_correct)
-                            <span class="text-[10px] font-black text-emerald-700">+{{ $act->points_earned }} poin</span>
+                            <span class="text-[11px] font-black text-emerald-700">+{{ $act->points_earned }} poin</span>
                         @else
-                            <span class="text-[10px] font-black text-rose-700">Perlu latihan</span>
+                            <span class="text-[11px] font-black text-rose-700">Perlu latihan</span>
                         @endif
                     </div>
                 </div>
             @empty
                 <p class="rounded-2xl border border-dashed border-amber-200 p-3 text-xs text-slate-500">Belum ada aktivitas pengerjaan soal terbaru.</p>
             @endforelse
-            <a href="{{ route('guru.leaderboard') }}" class="inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-700 hover:text-emerald-900">
+            <a href="{{ route('guru.leaderboard') }}" class="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 hover:text-emerald-900">
                 Pantau progres siswa <span aria-hidden="true">&rarr;</span>
             </a>
         </section>
@@ -192,21 +192,21 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
                     </svg>
                 </span>
-                <h3 class="text-[11px] font-extrabold leading-tight text-slate-900">Sesi belajar terbaru</h3>
+                <h3 class="text-xs font-extrabold leading-tight text-slate-900">Sesi belajar terbaru</h3>
             </div>
             @forelse($recentSessions->take(2) as $session)
                 <div class="rounded-2xl border border-dashed border-violet-200 bg-violet-50/40 p-3">
                     <p class="text-xs font-black text-slate-800">{{ $session->user->name ?? 'Siswa' }}</p>
-                    <p class="text-[10px] text-slate-600">Topik: {{ $session->topic->title ?? 'Matematika' }}</p>
+                    <p class="text-[11px] text-slate-600">Topik: {{ $session->topic->title ?? 'Matematika' }}</p>
                     <div class="mt-1 flex items-center justify-between gap-2">
-                        <span class="text-[10px] text-slate-400">{{ $session->dimulai_pada->diffForHumans() }}</span>
-                        <span class="text-[10px] font-black text-amber-700">{{ $session->poin_diperoleh }} poin</span>
+                        <span class="text-[11px] text-slate-400">{{ $session->dimulai_pada->diffForHumans() }}</span>
+                        <span class="text-[11px] font-black text-amber-700">{{ $session->poin_diperoleh }} poin</span>
                     </div>
                 </div>
             @empty
                 <p class="rounded-2xl border border-dashed border-violet-200 p-3 text-xs text-slate-500">Belum ada riwayat sesi belajar dari siswa.</p>
             @endforelse
-            <p class="text-[9px] font-medium text-slate-400">Siswa dari kelas yang Anda ajar</p>
+            <p class="text-[11px] font-medium text-slate-400">Siswa dari kelas yang Anda ajar</p>
         </section>
     </div>
 
@@ -221,13 +221,13 @@
                 </span>
                 <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar siswa & perkembangan</h2>
             </div>
-            <span class="shrink-0 rounded-full bg-white px-3 py-1 text-[10px] font-black text-blue-800">{{ $students->count() }} siswa</span>
+            <span class="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-black text-blue-800">{{ $students->count() }} siswa</span>
         </div>
 
         <div class="overflow-x-auto p-3 sm:p-5">
-            <table class="w-full text-left text-sm font-semibold">
+            <table class="w-full min-w-[640px] text-left text-xs font-semibold sm:text-sm">
                 <thead>
-                    <tr class="border-b border-slate-100 text-[10px] text-slate-500 font-black uppercase tracking-wider">
+                    <tr class="border-b border-slate-100 text-[11px] text-slate-500 font-black uppercase tracking-wider">
                         <th class="py-3 px-4">Nama Siswa</th>
                         <th class="py-3 px-4">Kelas</th>
                         <th class="py-3 px-4">Total Poin</th>
@@ -243,23 +243,23 @@
                                     <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-800">{{ strtoupper(substr($student->name, 0, 1)) }}</span>
                                     <span class="min-w-0">
                                         <span class="block truncate font-extrabold text-slate-900">{{ $student->name }}</span>
-                                        <span class="block truncate text-[10px] font-medium text-slate-400">{{ $student->email }}</span>
+                                        <span class="block truncate text-[11px] font-medium text-slate-400">{{ $student->email }}</span>
                                     </span>
                                 </div>
                             </td>
                             <td class="py-3.5 px-4">
-                                <span class="whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-black text-blue-800">
+                                <span class="whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-black text-blue-800">
                                     Kelas {{ $student->kelas }} SD
                                 </span>
                             </td>
                             <td class="whitespace-nowrap py-3.5 px-4 font-black text-amber-700">★ {{ number_format($student->total_score) }}</td>
                             <td class="py-3.5 px-4">
-                                <span class="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-900">
+                                <span class="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-extrabold text-amber-900">
                                     Level {{ $student->level }} ({{ $student->level_name }})
                                 </span>
                             </td>
                             <td class="py-3.5 px-4 text-right">
-                                <a href="{{ route('guru.students.show', $student) }}" class="whitespace-nowrap rounded-full bg-slate-900 px-4 py-2 text-[10px] font-black text-white shadow-sm transition hover:bg-slate-700">
+                                <a href="{{ route('guru.students.show', $student) }}" class="whitespace-nowrap rounded-full bg-slate-900 px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-slate-700">
                                     Detail progres
                                 </a>
                             </td>

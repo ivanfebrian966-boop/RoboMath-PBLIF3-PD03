@@ -17,8 +17,8 @@
 <div class="kelola-materi-page space-y-3 sm:space-y-4">
 
     <header class="rounded-[24px] bg-[#FF9500] px-5 py-4 text-white shadow-[0_8px_20px_rgba(255,149,0,0.24)] sm:px-7 sm:py-4">
-        <h1 class="text-2xl font-black tracking-tight sm:text-[28px]">Kelola Materi</h1>
-        <p class="mt-1.5 max-w-2xl text-[11px] font-medium leading-relaxed text-orange-50 sm:text-xs">
+        <h1 class="text-xl font-black tracking-tight sm:text-[28px]">Kelola Materi</h1>
+        <p class="mt-1.5 max-w-2xl text-xs font-medium leading-relaxed text-orange-50 sm:text-sm">
             Unggah dokumen materi, lalu biarkan AI meringkasnya menjadi paket soal yang siap dipakai siswa.
         </p>
     </header>
@@ -31,9 +31,9 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Dokumen diupload</p>
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Dokumen diupload</p>
                 <p class="text-2xl font-black leading-tight text-slate-900" id="stat-total-summaries">{{ $totalSummaries }}</p>
-                <p class="text-[10px] text-slate-500">Materi terdaftar</p>
+                <p class="text-xs text-slate-500">Materi terdaftar</p>
             </div>
         </div>
 
@@ -44,9 +44,9 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Sedang diproses</p>
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Sedang diproses</p>
                 <p class="text-2xl font-black leading-tight text-slate-900">{{ $processingSummariesCount }}</p>
-                <p class="text-[10px] text-slate-500">{{ $processingSummariesCount === 0 ? 'Antrean AI kosong' : 'Dokumen menunggu' }}</p>
+                <p class="text-xs text-slate-500">{{ $processingSummariesCount === 0 ? 'Antrean AI kosong' : 'Dokumen menunggu' }}</p>
             </div>
         </div>
 
@@ -57,9 +57,9 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500">Paket soal siap</p>
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Paket soal siap</p>
                 <p class="text-2xl font-black leading-tight text-slate-900">{{ $readySummariesCount }}</p>
-                <p class="text-[10px] text-slate-500">Siap dikerjakan siswa</p>
+                <p class="text-xs text-slate-500">Siap dikerjakan siswa</p>
             </div>
         </div>
     </div>
@@ -80,11 +80,11 @@
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <section class="space-y-3">
                         <div class="flex items-center gap-2">
-                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-[10px] font-black text-[#C94A0A]">1</span>
-                            <h3 class="text-xs font-black text-slate-800">Pilih sumber materi</h3>
+                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-xs font-black text-[#C94A0A]">1</span>
+                            <h3 class="text-sm font-black text-slate-800">Pilih sumber materi</h3>
                         </div>
 
-                        <div class="inline-flex rounded-full bg-[#F3EEE5] p-1 text-[10px] font-black">
+                        <div class="inline-flex rounded-full bg-[#F3EEE5] p-1 text-xs font-black">
                             <button type="button" onclick="setInputMode('file')" id="btn-mode-file"
                                     class="rounded-full border border-transparent bg-white px-4 py-2 text-slate-800 shadow-sm">
                                 Unggah file
@@ -100,15 +100,15 @@
                                    style="display: none !important;">
 
                             <div id="dropzone" onclick="document.getElementById('document_file').click()"
-                                 class="flex min-h-[214px] cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#9AB7FF] bg-[#EEF4FF] p-6 text-center transition hover:bg-[#E5EFFF]">
+                                 class="flex min-h-[214px] cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#9AB7FF] bg-[#EEF4FF] p-4 text-center transition hover:bg-[#E5EFFF] sm:p-6">
                                 <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2F6BEA] text-white shadow-sm">
                                     <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                     </svg>
                                 </div>
                                 <p class="mt-3 text-sm font-black text-slate-800">Tarik dokumen ke sini</p>
-                                <p class="mt-1 text-[10px] text-slate-500">PDF, DOCX, PPTX • maksimal 10 MB</p>
-                                <span class="mt-3 inline-block rounded-full border border-blue-200 bg-white px-5 py-2 text-[10px] font-black text-[#2F6BEA] transition hover:bg-blue-50">
+                                <p class="mt-1 text-xs text-slate-500">PDF, DOCX, PPTX • maksimal 10 MB</p>
+                                <span class="mt-3 inline-block rounded-full border border-blue-200 bg-white px-5 py-2 text-xs font-black text-[#2F6BEA] transition hover:bg-blue-50">
                                     Pilih dokumen
                                 </span>
                             </div>
@@ -117,11 +117,11 @@
                                 <div class="flex items-center justify-between gap-3">
                                     <div class="flex min-w-0 items-center gap-3">
                                         <div class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-blue-600 font-bold text-white shadow-sm" id="file-ext-badge-container">
-                                            <span class="text-[9px] font-bold uppercase tracking-wider" id="file-ext-badge">PDF</span>
+                                            <span class="text-[11px] font-bold uppercase tracking-wider" id="file-ext-badge">PDF</span>
                                         </div>
                                         <div class="min-w-0">
                                             <div class="truncate text-xs font-bold text-slate-800 sm:text-sm" id="file-name-label">document.pdf</div>
-                                            <div class="mt-0.5 text-[10px] text-slate-500">
+                                            <div class="mt-0.5 text-xs text-slate-500">
                                                 <span id="file-size-label">1.2 MB</span>
                                                 <span class="mx-1">•</span>
                                                 <button type="button" onclick="document.getElementById('document_file').click()" class="font-bold text-blue-600 hover:underline">
@@ -141,9 +141,9 @@
                             <div class="relative">
                                 <textarea id="direct_text" name="direct_text" rows="8"
                                           placeholder="Salin atau ketik teks materi pembelajaran di sini (minimal 20 karakter)..."
-                                          class="w-full resize-y rounded-2xl border border-[#E8DDCB] bg-[#F8F5EE] p-4 text-xs font-medium text-slate-800 transition-all placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100 sm:text-sm"
+                                          class="w-full resize-y rounded-2xl border border-[#E8DDCB] bg-[#F8F5EE] p-4 text-sm font-medium text-slate-800 transition-all placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100"
                                           oninput="updateTextCounter(this)"></textarea>
-                                <div class="absolute bottom-3 right-3 rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600" id="text-char-count">
+                                <div class="absolute bottom-3 right-3 rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600" id="text-char-count">
                                     0 kata
                                 </div>
                             </div>
@@ -152,54 +152,94 @@
 
                     <section class="space-y-3">
                         <div class="flex items-center gap-2">
-                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-[10px] font-black text-[#C94A0A]">2</span>
-                            <h3 class="text-xs font-black text-slate-800">Atur paket soal</h3>
+                            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFE9D4] text-xs font-black text-[#C94A0A]">2</span>
+                            <h3 class="text-sm font-black text-slate-800">Atur paket soal</h3>
                         </div>
 
                         <div class="space-y-1.5">
-                            <label for="custom_title" class="block text-[10px] font-bold text-slate-700">Judul paket soal</label>
+                            <label for="custom_title" class="block text-xs font-bold text-slate-700">Judul paket soal</label>
                             <input type="text" id="custom_title" name="custom_title" placeholder="Contoh: Hasil Pembelajaran Matematika"
-                                   class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
+                                   class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-sm font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
                         </div>
 
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
-                                <label for="kelas_level" class="mb-1.5 block text-[10px] font-bold text-slate-700">Tingkat kelas</label>
-                                <select id="kelas_level" name="kelas_level" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                                <label for="kelas_level" class="mb-1.5 block text-xs font-bold text-slate-700">Tingkat kelas</label>
+                                <select id="kelas_level" name="kelas_level" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
                                     <option value="3">Kelas 3 SD</option>
                                 </select>
                             </div>
                             <div>
-                                <label for="points" class="mb-1.5 block text-[10px] font-bold text-slate-700">Poin per soal</label>
+                                <label for="points" class="mb-1.5 block text-xs font-bold text-slate-700">Poin per soal</label>
                                 <div class="relative">
                                     <input type="number" id="points" name="points" value="10" min="1" max="100" placeholder="10"
-                                           class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] py-2.5 pl-3 pr-12 text-[11px] font-bold text-slate-800 transition focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
-                                    <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Poin</span>
+                                           class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] py-2.5 pl-3 pr-14 text-sm font-bold text-slate-800 transition focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100">
+                                    <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Poin</span>
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <label for="topic_category" class="mb-1.5 block text-[10px] font-bold text-slate-700">Topik materi</label>
-                            <select id="topic_category" name="topic_category" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-[11px] font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                            <label for="topic_category" class="mb-1.5 block text-xs font-bold text-slate-700">Topik materi</label>
+                            <select id="topic_category" name="topic_category" class="w-full rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
                                 @foreach(config('curriculum.chapters', []) as $chapter)
                                     <option value="{{ $chapter['category'] }}">{{ $chapter['title'] }}</option>
                                 @endforeach
                             </select>
                         </div>
 
+                        <button type="button" id="btn-new-topic" onclick="toggleNewTopicCard()" aria-expanded="false"
+                                class="inline-flex items-center gap-2 rounded-full border border-[#F3C27A] bg-[#FFF8EA] px-4 py-2 text-xs font-black text-[#C84B0A] transition hover:bg-[#FFF1D4]">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+                            </svg>
+                            <span>Topik baru</span>
+                        </button>
+
+                        <div id="new-topic-card" class="hidden space-y-3 rounded-[18px] border border-[#F3C27A] bg-[#FFF8EA] p-4">
+                            <div class="flex items-center gap-2">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FF9500] text-white">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+                                    </svg>
+                                </span>
+                                <h4 class="text-xs font-black text-slate-800">Tambah topik baru</h4>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="new_topic_title" class="block text-xs font-bold text-slate-700">Nama Topik</label>
+                                <input type="text" id="new_topic_title" name="new_topic_title" maxlength="255"
+                                       placeholder="Contoh: Pecahan Senilai"
+                                       class="w-full rounded-xl border border-[#E8DDCB] bg-white px-3 py-2.5 text-sm font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label for="new_topic_grade" class="mb-1.5 block text-xs font-bold text-slate-700">Kelas</label>
+                                    <input type="text" id="new_topic_grade" value="Kelas 3 SD" readonly
+                                           class="w-full rounded-xl border border-[#E8DDCB] bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-500">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="button" onclick="saveNewTopic()"
+                                            class="w-full rounded-full bg-slate-900 px-4 py-2.5 text-xs font-black text-white transition hover:bg-slate-700">
+                                        Simpan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="space-y-2">
-                            <label for="custom_prompt" class="block text-[10px] font-bold text-slate-700">
+                            <label for="custom_prompt" class="block text-xs font-bold text-slate-700">
                                 Instruksi tambahan untuk AI <span class="font-normal text-slate-500">· opsional</span>
                             </label>
                             <textarea id="custom_prompt" name="custom_prompt" rows="3"
                                       placeholder="Contoh: fokus pada soal cerita"
-                                      class="w-full resize-y rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] p-3 text-[11px] font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100"></textarea>
+                                      class="w-full resize-y rounded-xl border border-[#E8DDCB] bg-[#F8F5EE] p-3 text-sm font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-[#FF9500] focus:bg-white focus:ring-2 focus:ring-orange-100"></textarea>
                         </div>
 
                         <div class="flex justify-end pt-1">
                             <button type="submit" id="btn-submit-summarize"
-                                    class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#008260] px-6 py-3 text-xs font-black text-white shadow-sm transition hover:bg-[#006F51] active:scale-[0.99] sm:w-auto">
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#008260] px-6 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#006F51] active:scale-[0.99] sm:w-auto">
                                 <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                     <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
                                 </svg>
@@ -214,7 +254,7 @@
         <div class="rounded-[22px] border border-[#F0E7DA] bg-white p-4 shadow-sm sm:p-5">
             <div class="mb-3 flex flex-wrap items-center gap-2">
                 <h2 class="text-lg font-black text-slate-900">Riwayat paket soal</h2>
-                <span class="rounded-full bg-amber-100 px-3 py-1 text-[9px] font-black text-amber-800">{{ $summaries->total() }} paket</span>
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-800">{{ $summaries->total() }} paket</span>
             </div>
 
             <form action="{{ route('admin.document-summarizer.index') }}" method="GET" class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(190px,1.1fr)_minmax(150px,1fr)_minmax(130px,auto)] xl:items-center">
@@ -226,14 +266,14 @@
                     </svg>
                     <input id="summary-search" type="search" name="q" value="{{ $search }}"
                            placeholder="Cari materi"
-                           class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[10px] text-slate-700 outline-none ring-0 placeholder:text-slate-500 focus:ring-0">
+                           class="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs text-slate-700 outline-none ring-0 placeholder:text-slate-500 focus:ring-0 sm:text-sm">
                     <button type="submit" class="sr-only">Cari</button>
                 </div>
 
-                <label class="flex min-w-0 items-center gap-2 text-[10px] font-semibold text-slate-500">
+                <label class="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-500">
                     Topik
                     <select name="category" onchange="this.form.submit()"
-                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-[10px] font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-xs font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100 sm:text-sm">
                         <option value="all" @selected($categoryFilter === 'all')>Semua topik</option>
                         @foreach(config('curriculum.category_labels', []) as $category => $label)
                             <option value="{{ $category }}" @selected($categoryFilter === $category)>{{ $label }}</option>
@@ -241,10 +281,10 @@
                     </select>
                 </label>
 
-                <label class="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-500">
                     Status
                     <select name="status" onchange="this.form.submit()"
-                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-[10px] font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100">
+                            class="min-w-0 flex-1 rounded-full border border-[#E8DDCB] bg-white px-3 py-2 text-xs font-bold text-slate-700 focus:border-[#FF9500] focus:ring-2 focus:ring-orange-100 sm:text-sm">
                         <option value="all" @selected($statusFilter === 'all')>Semua status</option>
                         <option value="selesai" @selected($statusFilter === 'selesai')>Siap</option>
                         <option value="gagal" @selected($statusFilter === 'gagal')>Gagal</option>
@@ -262,15 +302,15 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[700px] table-fixed text-left text-xs xl:min-w-0">
+                    <table class="w-full min-w-[720px] table-fixed text-left text-xs xl:min-w-0">
                         <thead>
-                            <tr class="border-b border-[#E8DDCB] text-[9px] font-black uppercase tracking-wider text-slate-500">
+                            <tr class="border-b border-[#E8DDCB] text-[11px] font-black uppercase tracking-wider text-slate-500">
                                 <th class="w-[29%] px-2 py-3">Materi</th>
                                 <th class="w-[27%] px-2 py-3">Topik</th>
-                                <th class="w-[9%] px-2 py-3">Poin</th>
+                                <th class="w-[10%] px-2 py-3">Poin</th>
                                 <th class="w-[10%] px-2 py-3">Tanggal</th>
                                 <th class="w-[12%] px-2 py-3">Status</th>
-                                <th class="w-[13%] px-2 py-3 text-right">Aksi</th>
+                                <th class="w-[12%] px-2 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#F5EFE6]">
@@ -298,34 +338,34 @@
                                                 {{ $initials }}
                                             </div>
                                             <div class="min-w-0">
-                                                <div class="max-w-[200px] text-[10px] font-black leading-tight text-slate-800 sm:text-xs" title="{{ $item->title }}">
+                                                <div class="max-w-[200px] text-xs font-black leading-tight text-slate-800" title="{{ $item->title }}">
                                                     {{ $item->title }}
                                                 </div>
-                                                <p class="mt-0.5 text-[9px] text-slate-500">Kelas {{ $topic?->kelas_level ?? config('curriculum.grade_level', 3) }} SD</p>
+                                                <p class="mt-0.5 text-[11px] text-slate-500">Kelas {{ $topic?->kelas_level ?? config('curriculum.grade_level', 3) }} SD</p>
                                             </div>
                                         </div>
                                     </td>
 
                                     <td class="px-2 py-3">
-                                        <span class="inline-flex max-w-[185px] rounded-full border px-2.5 py-1 text-[9px] font-bold leading-tight {{ $badgeStyle }}">
+                                        <span class="inline-flex max-w-[185px] rounded-full border px-2.5 py-1 text-[11px] font-bold leading-tight {{ $badgeStyle }}">
                                             {{ $topicLabel }}
                                         </span>
                                     </td>
                                     <td class="px-2 py-3">
-                                        <span class="inline-flex rounded-xl bg-amber-100 px-2.5 py-1.5 text-[9px] font-black text-amber-800">+{{ $pointsPerQuestion }} poin</span>
+                                        <span class="inline-flex whitespace-nowrap rounded-xl bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">+{{ $pointsPerQuestion }} poin</span>
                                     </td>
-                                    <td class="whitespace-nowrap px-2 py-3 text-[9px] text-slate-500">
+                                    <td class="whitespace-nowrap px-2 py-3 text-[11px] text-slate-500">
                                         {{ $item->created_at->translatedFormat('d M') }}
                                     </td>
                                     <td class="px-2 py-3">
                                         @if($item->status === 'selesai')
-                                            <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[9px] font-black text-emerald-800">Siap</span>
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-black text-emerald-800">Siap</span>
                                         @elseif($item->status === 'ditolak')
-                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[9px] font-black text-rose-800" title="{{ $item->error_message }}">Ditolak</span>
+                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[11px] font-black text-rose-800" title="{{ $item->error_message }}">Ditolak</span>
                                         @elseif($item->status === 'gagal')
-                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[9px] font-black text-rose-800" title="{{ $item->error_message }}">Gagal</span>
+                                            <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[11px] font-black text-rose-800" title="{{ $item->error_message }}">Gagal</span>
                                         @else
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-[9px] font-black text-amber-800">
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-800">
                                                 <span aria-hidden="true">◷</span> Proses
                                             </span>
                                         @endif
@@ -354,7 +394,7 @@
                     </table>
                 </div>
 
-                <div class="mt-2 flex flex-col gap-3 border-t border-[#F0E7DA] pt-3 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-2 flex flex-col gap-3 border-t border-[#F0E7DA] pt-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                     <p>Menampilkan {{ $summaries->firstItem() ?? 0 }}–{{ $summaries->lastItem() ?? 0 }} dari {{ $summaries->total() }} paket</p>
                     @if($summaries->lastPage() > 1)
                         @php
@@ -464,7 +504,7 @@
         <!-- Modal Top Bar -->
         <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
             <div class="min-w-0 pr-4">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 uppercase" id="modal-badge-style">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-800 uppercase" id="modal-badge-style">
                     Soal & Kuis Latihan
                 </span>
                 <h3 class="text-base sm:text-lg font-black text-slate-900 truncate mt-1" id="modal-title">Judul Dokumen</h3>
@@ -493,7 +533,7 @@
                 <span>Salin Teks Ringkasan</span>
             </button>
 
-            <button type="button" onclick="closeSummaryModal()" class="px-5 py-2 rounded-full text-xs font-bold bg-[#2563EB] text-white hover:bg-blue-700 shadow-xs">
+            <button type="button" onclick="closeSummaryModal()" class="px-5 py-2 rounded-full text-xs font-bold bg-[#2563EB] text-white hover:bg-blue-700 shadow-sm">
                 Tutup
             </button>
         </div>
@@ -516,15 +556,15 @@
                     </div>
                     <div class="min-w-0">
                         <h2 class="text-base sm:text-xl font-black text-slate-900 truncate" id="popup-res-title">Paket Soal AI</h2>
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-semibold mt-0.5 truncate">
+                        <p class="text-xs text-slate-500 font-semibold mt-0.5 truncate">
                             <span id="popup-res-badge-type"></span> · <span id="popup-res-provider"></span> · <span id="popup-res-date"></span>
                         </p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
                     <!-- Action buttons in header -->
                     <button type="button" onclick="openPublishModal()" title="Ajukan soal ke Review AI"
-                            class="flex items-center gap-1.5 px-4 py-2 rounded-full text-[10px] sm:text-xs font-black bg-slate-900 hover:bg-slate-700 text-white shadow-xs transition-all">
+                            class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black bg-slate-900 hover:bg-slate-700 text-white shadow-sm transition-all">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                         <span>Ajukan ke Review AI</span>
                     </button>
@@ -544,20 +584,20 @@
             <!-- Stats Bar -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 px-5 sm:px-7 py-4 flex-shrink-0">
                 <div class="rounded-2xl bg-white border border-[#E9E0D4] p-3.5">
-                    <span class="block text-[9px] text-slate-500 font-black uppercase tracking-wider">Kata sumber</span>
+                    <span class="block text-[11px] text-slate-500 font-black uppercase tracking-wider">Kata sumber</span>
                     <span class="block text-lg font-black text-slate-900 mt-0.5" id="popup-res-words-original">—</span>
                 </div>
                 <div class="rounded-2xl bg-white border border-[#E9E0D4] p-3.5">
-                    <span class="block text-[9px] text-slate-500 font-black uppercase tracking-wider">Panjang soal</span>
+                    <span class="block text-[11px] text-slate-500 font-black uppercase tracking-wider">Panjang soal</span>
                     <span class="block text-lg font-black text-slate-900 mt-0.5" id="popup-res-words-summary">—</span>
                 </div>
                 <div class="rounded-2xl bg-[#FFF3D9] border border-amber-100 p-3.5">
-                    <span class="block text-[9px] text-amber-800 font-black uppercase tracking-wider">Jumlah soal</span>
+                    <span class="block text-[11px] text-amber-800 font-black uppercase tracking-wider">Jumlah soal</span>
                     <span class="block text-lg font-black text-amber-800 mt-0.5" id="popup-res-question-count">—</span>
                 </div>
                 <div class="rounded-2xl bg-[#FFFBEB] border border-[#FFDE67] p-3.5">
-                    <span class="block text-[10px] font-black text-slate-900">Perlu ditinjau guru</span>
-                    <span class="block text-[9px] text-amber-950 font-semibold mt-1 leading-relaxed">Tinjau dan setujui soal sebelum dipakai siswa.</span>
+                    <span class="block text-xs font-black text-slate-900">Perlu ditinjau guru</span>
+                    <span class="block text-[11px] text-amber-950 font-semibold mt-1 leading-relaxed">Tinjau dan setujui soal sebelum dipakai siswa.</span>
                 </div>
             </div>
 
@@ -568,9 +608,9 @@
 
             <!-- Footer -->
             <div class="px-5 sm:px-7 py-3 border-t border-[#E9E0D4] bg-[#FAF6EF] flex items-center justify-between gap-3 flex-shrink-0">
-                <p class="text-[10px] text-slate-500 font-medium">Dibuat oleh RoboMath AI</p>
+                <p class="text-xs text-slate-500 font-medium">Dibuat oleh RoboMath AI</p>
                 <button type="button" onclick="closeResultPopup()"
-                        class="px-5 py-2 rounded-full text-xs font-bold bg-white border border-[#E9E0D4] text-slate-900 hover:bg-slate-50 shadow-xs transition-all">
+                        class="px-5 py-2 rounded-full text-xs font-bold bg-white border border-[#E9E0D4] text-slate-900 hover:bg-slate-50 shadow-sm transition-all">
                     Tutup
                 </button>
             </div>
@@ -667,7 +707,7 @@
             </button>
             <button type="button" onclick="submitPublishToStudents()" id="btn-publish-confirm"
                     @disabled($topics->isEmpty())
-                    class="flex-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white font-black text-xs sm:text-sm shadow-xs transition-all disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300">
+                    class="flex-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white font-black text-xs sm:text-sm shadow-sm transition-all disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300">
                 <span>Ajukan ke Review AI</span>
             </button>
         </div>
@@ -702,12 +742,12 @@
             if (mode === 'file') {
                 if (fileContainer) fileContainer.classList.remove('hidden');
                 if (textContainer) textContainer.classList.add('hidden');
-                if (btnFile) btnFile.className = 'px-4 py-1.5 rounded-full transition-all bg-white text-slate-800 border border-slate-200 shadow-xs font-bold';
+                if (btnFile) btnFile.className = 'px-4 py-1.5 rounded-full transition-all bg-white text-slate-800 border border-slate-200 shadow-sm font-bold';
                 if (btnText) btnText.className = 'px-4 py-1.5 rounded-full transition-all text-slate-500 hover:text-slate-800 font-medium';
             } else {
                 if (fileContainer) fileContainer.classList.add('hidden');
                 if (textContainer) textContainer.classList.remove('hidden');
-                if (btnText) btnText.className = 'px-4 py-1.5 rounded-full transition-all bg-white text-slate-800 border border-slate-200 shadow-xs font-bold';
+                if (btnText) btnText.className = 'px-4 py-1.5 rounded-full transition-all bg-white text-slate-800 border border-slate-200 shadow-sm font-bold';
                 if (btnFile) btnFile.className = 'px-4 py-1.5 rounded-full transition-all text-slate-500 hover:text-slate-800 font-medium';
             }
         };
@@ -774,6 +814,42 @@
             const words = text ? text.split(/\s+/).length : 0;
             const counterElem = document.getElementById('text-char-count');
             if (counterElem) counterElem.textContent = `${words} kata`;
+        };
+
+        window.toggleNewTopicCard = function() {
+            const card = document.getElementById('new-topic-card');
+            const button = document.getElementById('btn-new-topic');
+            if (!card || !button) return;
+
+            const isHidden = card.classList.toggle('hidden');
+            button.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+            if (!isHidden) {
+                document.getElementById('new_topic_title')?.focus();
+            }
+        };
+
+        window.saveNewTopic = function() {
+            const input = document.getElementById('new_topic_title');
+            const button = document.getElementById('btn-new-topic');
+            const card = document.getElementById('new-topic-card');
+            const title = input?.value.trim() ?? '';
+
+            if (!title) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nama Topik Belum Diisi',
+                    text: 'Silakan isi nama topik baru terlebih dahulu.',
+                    confirmButtonColor: '#2563EB'
+                });
+                input?.focus();
+                return;
+            }
+
+            if (button) {
+                button.querySelector('span').textContent = title;
+                button.setAttribute('aria-expanded', 'false');
+            }
+            card?.classList.add('hidden');
         };
 
         function formatFileSize(bytes) {
@@ -869,7 +945,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                                     ${options.map(opt => `
                                         <div class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-white border-2 border-[#E9E0D4] text-xs font-semibold text-slate-700 min-w-0 overflow-hidden">
-                                            <span class="w-5 h-5 rounded-full bg-[#F2EDE4] text-slate-800 flex items-center justify-center font-black text-[10px] flex-shrink-0">
+                                            <span class="w-5 h-5 rounded-full bg-[#F2EDE4] text-slate-800 flex items-center justify-center font-black text-[11px] flex-shrink-0">
                                                 ${opt.letter}
                                             </span>
                                             <span class="leading-relaxed min-w-0 break-words" style="overflow-wrap: anywhere;">${opt.text}</span>
@@ -900,10 +976,10 @@
                         finalHtml += `
                             <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E9E0D4] shadow-[0_8px_24px_rgba(15,23,42,0.05)] space-y-3 overflow-hidden">
                                 <div class="flex items-center justify-between gap-3">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#FFE4E1] text-[#C92A20]">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black bg-[#FFE4E1] text-[#C92A20]">
                                         Soal ${qNum}
                                     </span>
-                                    <span class="text-[10px] font-black ${isMultipleChoice ? 'text-blue-800' : 'text-slate-700'} bg-slate-100 px-2.5 py-1 rounded-full">
+                                    <span class="text-[11px] font-black ${isMultipleChoice ? 'text-blue-800' : 'text-slate-700'} bg-slate-100 px-2.5 py-1 rounded-full">
                                         ${isMultipleChoice ? 'Pilihan ganda' : 'Essay / uraian'}
                                     </span>
                                 </div>

@@ -16,8 +16,8 @@
         </div>
         <div class="relative z-10 max-w-xl space-y-3">
             <div class="space-y-1">
-                <h1 class="text-3xl font-black sm:text-4xl">Halo, {{ $user->name }}!</h1>
-                <p class="max-w-lg text-sm font-semibold leading-relaxed text-white/95 sm:text-base">
+                <h1 class="text-2xl font-black sm:text-4xl">Halo, {{ $user->name }}!</h1>
+                <p class="max-w-lg text-xs font-semibold leading-relaxed text-white/95 sm:text-base">
                     Siap petualangan matematika hari ini? Selesaikan soal kuis, kumpulkan lencana, dan raih skor tertinggi!
                 </p>
             </div>
@@ -35,61 +35,61 @@
     {{-- ======================================================== --}}
     <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" aria-label="Ringkasan progres">
         {{-- Card 1: Total Poin --}}
-        <article class="flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4">
-            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white sm:h-12 sm:w-12 shadow-xs">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex flex-col items-start gap-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white shadow-sm sm:h-12 sm:w-12">
+                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M14 3.75v5h5M9 14h6m-6 3.5h6" />
                 </svg>
             </span>
-            <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500 sm:text-[10px]">Total Poin</p>
-                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ number_format($user->total_score) }}</p>
-                <p class="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">Level {{ $user->level }} ({{ $user->level_name }})</p>
+            <div class="w-full min-w-0">
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Total Poin</p>
+                <p class="text-xl font-black leading-tight text-slate-800 sm:text-3xl">{{ number_format($user->total_score) }}</p>
+                <p class="truncate text-xs font-semibold text-slate-500">Level {{ $user->level }} ({{ $user->level_name }})</p>
             </div>
         </article>
 
         {{-- Card 2: Akurasi Soal --}}
-        <article class="flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4">
-            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white sm:h-12 sm:w-12 shadow-xs">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex flex-col items-start gap-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-sm sm:h-12 sm:w-12">
+                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="12" cy="12" r="9" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="m8.5 12 2.25 2.25L15.75 9" />
                 </svg>
             </span>
-            <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500 sm:text-[10px]">Akurasi Soal</p>
-                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $accuracy }}%</p>
-                <p class="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">{{ $totalAttempts }} soal dikerjakan</p>
+            <div class="w-full min-w-0">
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Akurasi Soal</p>
+                <p class="text-xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $accuracy }}%</p>
+                <p class="truncate text-xs font-semibold text-slate-500">{{ $totalAttempts }} soal dikerjakan</p>
             </div>
         </article>
 
         {{-- Card 3: Materi Tuntas --}}
-        <article class="flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4">
-            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white sm:h-12 sm:w-12 shadow-xs">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex flex-col items-start gap-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm sm:h-12 sm:w-12">
+                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.5c3.1-.9 5.85-.35 8.25 1.65 2.4-2 5.15-2.55 8.25-1.65v13c-3.1-.9-5.85-.35-8.25 1.65-2.4-2-5.15-2.55-8.25-1.65v-13Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.15v13" />
                 </svg>
             </span>
-            <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500 sm:text-[10px]">Materi Tuntas</p>
-                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $completedLessons }} / {{ $totalLessons }}</p>
-                <p class="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">Modul dikuasai</p>
+            <div class="w-full min-w-0">
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Materi Tuntas</p>
+                <p class="text-xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $completedLessons }} / {{ $totalLessons }}</p>
+                <p class="truncate text-xs font-semibold text-slate-500">Modul dikuasai</p>
             </div>
         </article>
 
         {{-- Card 4: Lencana Koleksi --}}
-        <article class="flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4">
-            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#D946EF] text-white sm:h-12 sm:w-12 shadow-xs">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex flex-col items-start gap-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[#D946EF] text-white shadow-sm sm:h-12 sm:w-12">
+                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m12 3 2.7 5.47 6.03.88-4.36 4.25 1.03 6.01L12 16.77l-5.4 2.84 1.03-6.01-4.36-4.25 6.03-.88L12 3Z" />
                 </svg>
             </span>
-            <div class="min-w-0">
-                <p class="text-[9px] font-black uppercase tracking-wide text-slate-500 sm:text-[10px]">Lencana Koleksi</p>
-                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $totalBadges }} / {{ $allBadges->count() }}</p>
-                <p class="truncate text-[10px] font-semibold text-slate-500 sm:text-xs">Bintang prestasi</p>
+            <div class="w-full min-w-0">
+                <p class="text-[11px] font-black uppercase tracking-wide text-slate-500">Lencana Koleksi</p>
+                <p class="text-xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $totalBadges }} / {{ $allBadges->count() }}</p>
+                <p class="truncate text-xs font-semibold text-slate-500">Bintang prestasi</p>
             </div>
         </article>
     </section>
@@ -97,7 +97,7 @@
     {{-- ======================================================== --}}
     {{-- 3. KOLEKSI LENCANA & PRESTASI (Sesuai Mockup Gambar)      --}}
     {{-- ======================================================== --}}
-    <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+    <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex items-center justify-between">
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
                 Koleksi lencana &amp; prestasi
@@ -113,7 +113,7 @@
                     $isEarned = in_array($b->id, $earnedIds);
                     $cleanName = trim(preg_replace('/[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}]/u', '', $b->name));
                 @endphp
-                <article class="flex flex-col items-center text-center rounded-3xl p-4 transition-all {{ $isEarned ? 'border-2 border-amber-300 bg-[#FFFDF5] shadow-xs' : 'border border-slate-200/80 bg-white' }}">
+                <article class="flex flex-col items-center text-center rounded-3xl p-4 transition-all {{ $isEarned ? 'border-2 border-amber-300 bg-[#FFFDF5] shadow-sm' : 'border border-slate-200/80 bg-white' }}">
                     <div class="mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl {{ $isEarned ? 'bg-[#FEF3C7] text-[#D97706]' : 'bg-slate-100 text-slate-400 grayscale' }}">
                         <span class="text-2xl" aria-hidden="true">{{ $b->icon ?? '⭐' }}</span>
                     </div>
@@ -124,7 +124,7 @@
                     </h3>
 
                     {{-- Description --}}
-                    <p class="text-[10px] sm:text-[11px] text-slate-500 leading-tight mt-1 mb-3 line-clamp-2 min-h-[26px]">
+                    <p class="text-[11px] text-slate-500 leading-tight mt-1 mb-3 line-clamp-2 min-h-[26px]">
                         {{ $b->description ?? 'Selesaikan tantangan untuk membuka.' }}
                     </p>
 
@@ -145,7 +145,7 @@
         {{-- ==================================================== --}}
         {{-- KOLOM KIRI: MODUL BELAJAR MATEMATIKA SD              --}}
         {{-- ==================================================== --}}
-        <section class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <section class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
                     Modul belajar matematika SD
@@ -207,7 +207,7 @@
                         ];
                     @endphp
 
-                    <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 border-t-4 {{ $cat['border_t'] }} p-4 bg-white shadow-xs min-h-[160px] transition-all hover:shadow-sm">
+                    <article class="flex flex-col justify-between rounded-2xl border border-slate-200/80 border-t-4 {{ $cat['border_t'] }} p-4 bg-white shadow-sm min-h-[160px] transition-all hover:shadow-md">
                         <div class="space-y-2.5">
                             {{-- Row: Icon + Title + Badge --}}
                             <div class="flex items-start justify-between gap-2">
@@ -239,7 +239,7 @@
                                         {{ $topic->title }}
                                     </a>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 {{ $cat['badge'] }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 {{ $cat['badge'] }}">
                                     {{ $topic->lessons_count }} materi
                                 </span>
                             </div>
@@ -286,7 +286,7 @@
                         </a>
                     @endif
 
-                    <span class="w-8 h-8 rounded-full bg-[#0B1527] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                    <span class="w-8 h-8 rounded-full bg-[#0B1527] text-white flex items-center justify-center font-bold text-xs shadow-sm">
                         {{ $topics->currentPage() }}
                     </span>
 
@@ -309,27 +309,27 @@
         <div class="lg:col-span-4 space-y-4">
 
             {{-- 1. Kartu Tantangan Hari Ini (Amber / Kuning) --}}
-            <article class="bg-[#FFF8EC] border border-amber-200 rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs">
+            <article class="bg-[#FFF8EC] border border-amber-200 rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 shadow-sm">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-11 h-11 rounded-2xl bg-[#FF9500] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                    <span class="w-11 h-11 rounded-2xl bg-[#FF9500] text-white flex items-center justify-center flex-shrink-0 shadow-sm">
                         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
                         </svg>
                     </span>
                     <div class="min-w-0">
                         <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">Tantangan hari ini</h3>
-                        <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">Selesaikan 1 latihan untuk bonus poin.</p>
+                        <p class="text-xs text-slate-600 mt-0.5 leading-snug">Selesaikan 1 latihan untuk bonus poin.</p>
                     </div>
                 </div>
                 <a href="{{ route('siswa.quiz') }}"
-                   class="px-4 py-2 rounded-full bg-[#0B1527] hover:bg-slate-800 text-white font-bold text-xs transition-all shadow-xs flex-shrink-0">
+                   class="px-4 py-2 rounded-full bg-[#0B1527] hover:bg-slate-800 text-white font-bold text-xs transition-all shadow-sm flex-shrink-0">
                     Mulai
                 </a>
             </article>
 
             {{-- 2. Kartu Pintasan Cepat --}}
-            <section class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-xs space-y-3">
-                <div class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
+            <section class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                     PINTASAN CEPAT
                 </div>
 

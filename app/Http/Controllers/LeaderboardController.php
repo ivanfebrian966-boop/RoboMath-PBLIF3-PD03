@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Lesson;
-use App\Models\Progress;
 use App\Models\QuizAttempt;
 use App\Models\Topic;
 use App\Models\User;
@@ -51,31 +49,49 @@ class LeaderboardController extends Controller
             $userRank = $rankQuery->where('total_score', '>', $user->total_score)->count() + 1;
         }
 
-        // Hitung Data Grafik Progres & Skor Siswa
-        $completedLessons = Progress::where('user_id', $user->id)->where('status', 'selesai')->count();
-        $totalLessons = Lesson::whereHas('topic', fn ($q) => $q->where('kelas_level', $user->kelas))->count();
-        $progressPercent = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
-
         $totalAttempts = QuizAttempt::where('user_id', $user->id)->count();
         $correctAttempts = QuizAttempt::where('user_id', $user->id)->where('is_correct', true)->count();
         $userAccuracy = $totalAttempts > 0 ? round(($correctAttempts / $totalAttempts) * 100) : 0;
 
-        // Progres per Topik untuk Bar Grafik
-        $topicProgress = Topic::where('kelas_level', $user->kelas)
-            ->where('is_active', true)
-            ->withCount('lessons')
+        // Gunakan daftar soal yang sama dengan halaman Latihan Soal.
+        $topicProgress = Topic::availableToStudent($user)
+            ->whereHas('quizzes', fn (Builder $query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved'))
+            ->with(['quizzes' => fn ($query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved')
+                ->select(['id', 'topic_id'])])
+            ->withCount(['quizzes' => fn (Builder $query) => $query
+                ->where('is_active', true)
+                ->where('review_status', 'approved')])
             ->orderBy('order')
-            ->get()
-            ->map(function ($topic) use ($user) {
-                $completed = Progress::where('user_id', $user->id)
-                    ->where('topic_id', $topic->id)
-                    ->where('status', 'selesai')
-                    ->count();
-                $topic->percent = $topic->lessons_count > 0 ? round(($completed / $topic->lessons_count) * 100) : 0;
-                $topic->completed_count = $completed;
+            ->get();
 
-                return $topic;
-            });
+        $quizIds = $topicProgress->flatMap(fn ($topic) => $topic->quizzes->pluck('id'))->unique();
+        $correctQuizIds = QuizAttempt::where('user_id', $user->id)
+            ->where('is_correct', true)
+            ->whereIn('quiz_id', $quizIds)
+            ->distinct()
+            ->pluck('quiz_id');
+
+        $topicProgress->each(function ($topic) use ($correctQuizIds): void {
+            $completed = $topic->quizzes
+                ->pluck('id')
+                ->intersect($correctQuizIds)
+                ->count();
+
+            $topic->completed_count = $completed;
+            $topic->percent = $topic->quizzes_count > 0
+                ? round(($completed / $topic->quizzes_count) * 100)
+                : 0;
+        });
+
+        $totalQuizzes = $topicProgress->sum('quizzes_count');
+        $completedQuizzes = $topicProgress->sum('completed_count');
+        $progressPercent = $totalQuizzes > 0
+            ? round(($completedQuizzes / $totalQuizzes) * 100)
+            : 0;
 
         // Riwayat Skor Latihan Terkini
         $recentScoreHistory = QuizAttempt::where('user_id', $user->id)
@@ -86,7 +102,7 @@ class LeaderboardController extends Controller
 
         return view('student.leaderboard', compact(
             'leaderboard', 'kelasFilter', 'userRank',
-            'completedLessons', 'totalLessons', 'progressPercent',
+            'completedQuizzes', 'totalQuizzes', 'progressPercent',
             'totalAttempts', 'correctAttempts', 'userAccuracy',
             'topicProgress', 'recentScoreHistory'
         ));

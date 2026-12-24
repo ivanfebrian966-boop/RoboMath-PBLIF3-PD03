@@ -81,23 +81,23 @@
                         </td>
                         <td class="px-6 py-4">
                             <span class="text-slate-800 font-extrabold">{{ $quiz->topic->title ?? '-' }}</span>
-                            <span class="block text-[10px] text-slate-500">Kelas {{ $quiz->topic->kelas_level ?? '-' }}</span>
+                            <span class="block text-[11px] text-slate-500">Kelas {{ $quiz->topic->kelas_level ?? '-' }}</span>
                         </td>
                         <td class="px-6 py-4">
                             @if(in_array($quiz->type, ['essay', 'uraian']))
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-purple-100 text-purple-900 border border-purple-200 flex items-center gap-1 w-max">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase bg-purple-100 text-purple-900 border border-purple-200 flex items-center gap-1 w-max">
                                     <span>✍️</span> Essay / Uraian
                                 </span>
                             @elseif($quiz->type === 'pilihan_ganda')
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-blue-100 text-blue-800">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase bg-blue-100 text-blue-800">
                                     Pilihan Ganda
                                 </span>
                             @elseif($quiz->type === 'drag_drop')
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-amber-100 text-amber-800">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase bg-amber-100 text-amber-800">
                                     Drag & Drop
                                 </span>
                             @else
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-100 text-emerald-800">
                                     {{ str_replace('_', ' ', $quiz->type) }}
                                 </span>
                             @endif
@@ -106,7 +106,7 @@
                             {{ $quiz->correct_answer }}
                         </td>
                         <td class="px-6 py-4">
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase {{ $quiz->difficulty === 'mudah' ? 'bg-emerald-100 text-emerald-800' : ($quiz->difficulty === 'sedang' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800') }}">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase {{ $quiz->difficulty === 'mudah' ? 'bg-emerald-100 text-emerald-800' : ($quiz->difficulty === 'sedang' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800') }}">
                                 {{ $quiz->difficulty }}
                             </span>
                         </td>
@@ -223,7 +223,7 @@
                         <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5 text-xs">
                             <div class="flex items-center justify-between">
                                 <span class="font-black text-indigo-700" x-text="'Soal #' + (idx + 1) + ' (' + (q.type === 'essay' ? 'Essay' : 'Pilihan Ganda') + ')'"></span>
-                                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800" x-text="q.difficulty"></span>
+                                <span class="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800" x-text="q.difficulty"></span>
                             </div>
                             <p class="font-bold text-slate-800" x-text="q.question"></p>
                             <p class="text-slate-600 font-semibold">

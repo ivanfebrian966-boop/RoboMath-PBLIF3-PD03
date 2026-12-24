@@ -50,6 +50,9 @@ class DocumentSummarizerTest extends TestCase
         $response->assertSee('Unggah dokumen materi');
         $response->assertSee('Ajukan soal ke Review AI');
         $response->assertSee('Poin per soal');
+        $response->assertSee('Topik baru');
+        $response->assertSee('Nama Topik');
+        $response->assertSee('new_topic_title', false);
         $response->assertSee('Riwayat paket soal');
         $response->assertSee('Semua status');
         $response->assertSee('Belum ada topik tersedia');
@@ -196,6 +199,35 @@ class DocumentSummarizerTest extends TestCase
         $this->get($reviewUrl)
             ->assertOk()
             ->assertSee($topic->title);
+    }
+
+    public function test_document_processing_can_create_a_custom_topic_title(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->mockDocumentSummaryResponse();
+
+        $response = $this->actingAs($admin)->postJson(route('admin.document-summarizer.summarize'), [
+            'direct_text' => 'Pecahan merupakan bagian dari keseluruhan. Pembilang menunjukkan jumlah bagian yang diambil. Penyebut menunjukkan jumlah seluruh bagian yang sama besar.',
+            'custom_title' => 'Paket Latihan Pecahan',
+            'new_topic_title' => 'Pecahan Senilai',
+            'kelas_level' => 3,
+            'topic_category' => 'pola',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('topic_title', 'Pecahan Senilai');
+
+        $this->assertDatabaseHas('dokumen', [
+            'user_id' => $admin->id,
+            'title' => 'Paket Latihan Pecahan',
+        ]);
+        $this->assertDatabaseHas('topik', [
+            'document_summary_id' => DocumentSummary::firstOrFail()->id,
+            'title' => 'Pecahan Senilai',
+            'category' => 'pola',
+            'kelas_level' => 3,
+            'review_status' => 'pending',
+        ]);
     }
 
     public function test_document_with_insufficient_text_is_recorded_as_failed(): void

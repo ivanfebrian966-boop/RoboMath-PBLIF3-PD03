@@ -188,15 +188,17 @@ input, button, select, textarea {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Minimum 16px font-size on mobile inputs to prevent iOS Safari auto-zoom */
-@media screen and (max-width: 768px) {
-    input[type="text"],
-    input[type="email"],
-    input[type="password"],
-    input[type="number"],
-    input[type="search"],
-    select,
-    textarea {
-        font-size: 16px !important;
+/* Minimum 16px font-size on iOS Safari mobile inputs to prevent auto-zoom */
+@supports (-webkit-touch-callout: none) {
+    @media screen and (max-width: 767px) {
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="search"],
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
     }
 }

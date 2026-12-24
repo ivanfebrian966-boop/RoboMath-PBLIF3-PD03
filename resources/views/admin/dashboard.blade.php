@@ -4,30 +4,30 @@
 
 @section('content')
 <div class="space-y-4 sm:space-y-5">
-    <header class="rounded-[26px] bg-[#FFA502] px-6 py-6 text-white sm:px-8 sm:py-7">
-        <h1 class="text-2xl font-black leading-tight sm:text-3xl">Dashboard &amp; Laporan Performa</h1>
-        <p class="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-white/95">
+    <header class="rounded-[24px] bg-[#FFA502] px-5 py-5 text-white sm:rounded-[26px] sm:px-8 sm:py-7">
+        <h1 class="text-xl font-black leading-tight sm:text-3xl">Dashboard &amp; Laporan Performa</h1>
+        <p class="mt-2 max-w-2xl text-xs font-semibold leading-relaxed text-white/95 sm:text-sm">
             Ringkasan menyeluruh kesehatan sistem, statistik pengguna, diagnostik AI, serta laporan performa siswa SD.
         </p>
     </header>
 
     <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan sistem">
-        <article class="flex items-center gap-4 rounded-3xl border border-amber-200 bg-white p-4 shadow-sm">
-            <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-[#FFA502] text-white">
-                <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex items-center gap-3.5 rounded-3xl border border-amber-200 bg-white p-4 shadow-sm">
+            <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[#FFA502] text-white sm:h-14 sm:w-14">
+                <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m3 8 9-5 9 5-9 5-9-5Zm3.5 2v5c3.4 2.7 7.6 2.7 11 0v-5M21 8v6" />
                 </svg>
             </span>
             <div class="min-w-0">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Total Siswa</p>
-                <p class="text-3xl font-black leading-tight text-slate-800">{{ $totalSiswa }}</p>
+                <p class="text-[11px] font-black uppercase tracking-wider text-slate-500">Total Siswa</p>
+                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $totalSiswa }}</p>
                 <p class="text-xs font-medium text-slate-500">Siswa aktif belajar</p>
             </div>
         </article>
 
-        <article class="flex items-center gap-4 rounded-3xl border border-violet-200 bg-white p-4 shadow-sm">
-            <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-violet-700 text-white">
-                <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex items-center gap-3.5 rounded-3xl border border-violet-200 bg-white p-4 shadow-sm">
+            <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-violet-700 text-white sm:h-14 sm:w-14">
+                <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="12" cy="5" r="2.5" />
                     <circle cx="6" cy="18" r="2.5" />
                     <circle cx="18" cy="18" r="2.5" />
@@ -35,30 +35,30 @@
                 </svg>
             </span>
             <div class="min-w-0">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Total Guru</p>
-                <p class="text-3xl font-black leading-tight text-slate-800">{{ $totalGuru }}</p>
+                <p class="text-[11px] font-black uppercase tracking-wider text-slate-500">Total Guru</p>
+                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $totalGuru }}</p>
                 <p class="text-xs font-medium text-slate-500">Pendidik pengampu kelas</p>
             </div>
         </article>
 
-        <article class="flex items-center gap-4 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm">
-            <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white">
-                <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex items-center gap-3.5 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm">
+            <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white sm:h-14 sm:w-14">
+                <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 5.5c3-.9 5.8-.4 8.5 1.5 2.7-1.9 5.5-2.4 8.5-1.5v13c-3-.9-5.8-.4-8.5 1.5-2.7-1.9-5.5-2.4-8.5-1.5v-13ZM12 7v13" />
                 </svg>
             </span>
             <div class="min-w-0">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Modul &amp; Bank Soal</p>
-                <p class="text-3xl font-black leading-tight text-slate-800">
-                    {{ $totalMateri }} <span class="text-sm font-bold text-slate-500">/ {{ $totalSoal }} soal</span>
+                <p class="text-[11px] font-black uppercase tracking-wider text-slate-500">Modul &amp; Bank Soal</p>
+                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">
+                    {{ $totalMateri }} <span class="text-xs font-bold text-slate-500 sm:text-sm">/ {{ $totalSoal }} soal</span>
                 </p>
                 <p class="text-xs font-medium text-slate-500">Unit materi &amp; butir soal kuis</p>
             </div>
         </article>
 
-        <article class="flex items-center gap-4 rounded-3xl border border-blue-200 bg-white p-4 shadow-sm">
-            <span class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
-                <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <article class="flex items-center gap-3.5 rounded-3xl border border-blue-200 bg-white p-4 shadow-sm">
+            <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white sm:h-14 sm:w-14">
+                <svg class="h-6 w-6 sm:h-7 sm:w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="4" y="4" width="6" height="6" rx="1.5" />
                     <rect x="14" y="4" width="6" height="6" rx="1.5" />
                     <rect x="4" y="14" width="6" height="6" rx="1.5" />
@@ -66,8 +66,8 @@
                 </svg>
             </span>
             <div class="min-w-0">
-                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500">Akurasi Rata-rata</p>
-                <p class="text-3xl font-black leading-tight text-slate-800">{{ $overallAccuracy }}%</p>
+                <p class="text-[11px] font-black uppercase tracking-wider text-slate-500">Akurasi Rata-rata</p>
+                <p class="text-2xl font-black leading-tight text-slate-800 sm:text-3xl">{{ $overallAccuracy }}%</p>
                 <p class="text-xs font-medium text-slate-500">{{ number_format($totalAttempts) }} total percobaan latihan</p>
             </div>
         </article>
@@ -75,9 +75,9 @@
 
     <div class="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
         <section class="overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-sm">
-            <div class="flex flex-col gap-3 border-b border-amber-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="flex flex-col gap-3 border-b border-amber-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
                 <div>
-                    <h2 class="text-lg font-black text-slate-800">Laporan Performa &amp; Progres Siswa</h2>
+                    <h2 class="text-base font-black text-slate-800 sm:text-lg">Laporan Performa &amp; Progres Siswa</h2>
                     <p class="mt-1 text-xs font-medium text-slate-500">Pantau skor, akurasi jawaban, dan kelulusan modul tiap siswa.</p>
                 </div>
                 <form action="{{ route('admin.dashboard') }}" method="GET" class="flex-shrink-0">
@@ -86,7 +86,7 @@
                         id="student-grade-filter"
                         name="kelas"
                         onchange="this.form.submit()"
-                        class="rounded-full border border-amber-200 bg-[#FBF8F2] px-4 py-2 text-xs font-bold text-slate-800 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-100"
+                        class="w-full rounded-full border border-amber-200 bg-[#FBF8F2] px-4 py-2 text-xs font-bold text-slate-800 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-100 sm:w-auto sm:text-sm"
                     >
                         <option value="all" {{ $kelasFilter === 'all' ? 'selected' : '' }}>Semua Kelas</option>
                         @foreach([3] as $kelas)
@@ -106,7 +106,7 @@
                 <div class="overflow-x-auto px-4 sm:px-6">
                     <table class="w-full min-w-[760px] text-left text-xs">
                         <thead>
-                            <tr class="bg-[#FBF8F2] text-[10px] font-black uppercase tracking-wider text-slate-500">
+                            <tr class="bg-[#FBF8F2] text-[11px] font-black uppercase tracking-wider text-slate-500">
                                 <th scope="col" class="rounded-l-xl px-3 py-3">Nama Siswa</th>
                                 <th scope="col" class="px-3 py-3">Tingkat</th>
                                 <th scope="col" class="px-3 py-3">Total Skor</th>
@@ -138,17 +138,17 @@
                                 <tr class="transition hover:bg-amber-50/40">
                                     <td class="px-3 py-3">
                                         <div class="flex min-w-0 items-center gap-2.5">
-                                            <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-black {{ $avatarColor }}">
+                                            <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-black {{ $avatarColor }}">
                                                 {{ strtoupper(mb_substr($student->name, 0, 2)) }}
                                             </span>
                                             <div class="min-w-0">
-                                                <p class="max-w-[170px] truncate font-extrabold text-slate-800">{{ $student->name }}</p>
-                                                <p class="max-w-[170px] truncate text-[10px] font-medium text-slate-500">{{ $student->email }}</p>
+                                                <p class="max-w-[170px] truncate text-xs font-extrabold text-slate-800">{{ $student->name }}</p>
+                                                <p class="max-w-[170px] truncate text-[11px] font-medium text-slate-500">{{ $student->email }}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="whitespace-nowrap px-3 py-3">
-                                        <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-800">
+                                        <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">
                                             Kelas {{ $student->kelas ?? '-' }} SD
                                         </span>
                                     </td>
@@ -166,7 +166,7 @@
                                             <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#F1EBDD]">
                                                 <div class="h-full rounded-full {{ $accuracyColor }}" style="width: {{ $student->period_accuracy }}%"></div>
                                             </div>
-                                            <span class="w-8 text-right font-black {{ $accuracyTextColor }}">{{ $student->period_accuracy }}%</span>
+                                            <span class="w-9 text-right text-xs font-black {{ $accuracyTextColor }}">{{ $student->period_accuracy }}%</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -175,7 +175,7 @@
                     </table>
                 </div>
 
-                <footer class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+                <footer class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
                     <p class="text-xs font-semibold text-slate-600">
                         Menampilkan {{ $performanceStudents->firstItem() }}–{{ $performanceStudents->lastItem() }} dari {{ $performanceStudents->total() }} siswa
                     </p>
@@ -208,49 +208,48 @@
             @endif
         </section>
 
-            <section class="space-y-4 rounded-3xl border border-amber-200 bg-white p-5 shadow-sm sm:p-6">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-lg font-black text-slate-800">Akurasi per Tingkat</h2>
-                    <span class="whitespace-nowrap rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black text-amber-800">
-                        {{ number_format($totalAttempts) }} percobaan
-                    </span>
-                </div>
+        <section class="space-y-4 rounded-3xl border border-amber-200 bg-white p-4 shadow-sm sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-black text-slate-800 sm:text-lg">Akurasi per Tingkat</h2>
+                <span class="whitespace-nowrap rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-800">
+                    {{ number_format($totalAttempts) }} percobaan
+                </span>
+            </div>
 
-                @forelse($classPerformance as $class)
-                    @php
-                        $classAccuracyBarColor = $class->accuracy >= 80
-                            ? 'bg-emerald-700'
-                            : ($class->accuracy >= 50 ? 'bg-orange-700' : 'bg-slate-200');
-                        $classAccuracyTextColor = $class->accuracy >= 80
-                            ? 'text-emerald-700'
-                            : ($class->accuracy >= 50 ? 'text-orange-700' : 'text-rose-700');
-                    @endphp
-                    <div class="space-y-3 border-b border-amber-100 pb-4 last:border-b-0 last:pb-0">
-                        <div class="flex items-center justify-between gap-2">
-                            <h3 class="text-sm font-extrabold text-slate-800">Kelas {{ $class->kelas }} SD</h3>
-                            <p class="text-[11px] font-medium text-slate-500">
-                                {{ $class->student_count }} siswa · {{ $class->attempt_count }} percobaan
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2.5">
-                            <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#F1EBDD]">
-                                <div class="h-full rounded-full {{ $classAccuracyBarColor }}" style="width: {{ $class->accuracy }}%"></div>
-                            </div>
-                            <span class="w-9 text-right text-xs font-black {{ $classAccuracyTextColor }}">{{ $class->accuracy }}%</span>
-                        </div>
+            @forelse($classPerformance as $class)
+                @php
+                    $classAccuracyBarColor = $class->accuracy >= 80
+                        ? 'bg-emerald-700'
+                        : ($class->accuracy >= 50 ? 'bg-orange-700' : 'bg-slate-200');
+                    $classAccuracyTextColor = $class->accuracy >= 80
+                        ? 'text-emerald-700'
+                        : ($class->accuracy >= 50 ? 'text-orange-700' : 'text-rose-700');
+                @endphp
+                <div class="space-y-3 border-b border-amber-100 pb-4 last:border-b-0 last:pb-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold text-slate-800">Kelas {{ $class->kelas }} SD</h3>
+                        <p class="text-xs font-medium text-slate-500">
+                            {{ $class->student_count }} siswa · {{ $class->attempt_count }} percobaan
+                        </p>
                     </div>
-                @empty
-                    <p class="rounded-2xl bg-[#FBF8F2] px-4 py-5 text-center text-xs font-semibold text-slate-500">
-                        Belum ada data siswa dengan tingkat kelas.
-                    </p>
-                @endforelse
-
-                <div class="flex items-center justify-between rounded-2xl border border-amber-200 bg-[#FBF8F2] px-4 py-3">
-                    <span class="text-xs font-bold text-slate-700">Rata-rata keseluruhan</span>
-                    <span class="text-lg font-black text-orange-700">{{ $overallAccuracy }}%</span>
+                    <div class="flex items-center gap-2.5">
+                        <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#F1EBDD]">
+                            <div class="h-full rounded-full {{ $classAccuracyBarColor }}" style="width: {{ $class->accuracy }}%"></div>
+                        </div>
+                        <span class="w-10 text-right text-xs font-black {{ $classAccuracyTextColor }}">{{ $class->accuracy }}%</span>
+                    </div>
                 </div>
-            </section>
-        </aside>
+            @empty
+                <p class="rounded-2xl bg-[#FBF8F2] px-4 py-5 text-center text-xs font-semibold text-slate-500">
+                    Belum ada data siswa dengan tingkat kelas.
+                </p>
+            @endforelse
+
+            <div class="flex items-center justify-between rounded-2xl border border-amber-200 bg-[#FBF8F2] px-4 py-3">
+                <span class="text-xs font-bold text-slate-700">Rata-rata keseluruhan</span>
+                <span class="text-lg font-black text-orange-700">{{ $overallAccuracy }}%</span>
+            </div>
+        </section>
     </div>
 </div>
 @endsection

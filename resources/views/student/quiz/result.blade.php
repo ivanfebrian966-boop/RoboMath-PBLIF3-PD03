@@ -25,21 +25,21 @@
     </div>
 
     <!-- 2. CARD KPI STATISTIK 3 KOLOM (Sesuai Mockup) -->
-    <div class="bg-white rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 border border-slate-100 shadow-xs font-poppins">
-        <div class="grid grid-cols-3 gap-4 sm:gap-6 divide-x divide-slate-100">
+    <div class="bg-white rounded-[24px] sm:rounded-[28px] p-4 sm:p-6 border border-slate-100 shadow-sm font-poppins">
+        <div class="grid grid-cols-3 gap-3 sm:gap-6 divide-x divide-slate-100">
             <!-- BENAR -->
             <div class="space-y-1">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">BENAR</span>
+                <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">BENAR</span>
                 <div class="text-2xl sm:text-3xl font-extrabold leading-tight flex items-baseline gap-1 font-poppins">
                     <span class="text-[#10B981]">{{ $totalCorrect }}</span>
                     <span class="text-slate-400 font-bold text-base sm:text-lg">/ {{ $totalAttempts }}</span>
                 </div>
-                <span class="text-[11px] text-slate-400 font-semibold block font-poppins">Soal</span>
+                <span class="text-xs text-slate-400 font-semibold block font-poppins">Soal</span>
             </div>
 
             <!-- NILAI -->
-            <div class="space-y-1 pl-4 sm:pl-6">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">NILAI</span>
+            <div class="space-y-1 pl-3 sm:pl-6">
+                <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">NILAI</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[#2563EB] leading-tight font-poppins">
                     {{ $percentage }}%
                 </div>
@@ -49,12 +49,12 @@
             </div>
 
             <!-- POIN DIPEROLEH -->
-            <div class="space-y-1 pl-4 sm:pl-6">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">POIN DIPEROLEH</span>
+            <div class="space-y-1 pl-3 sm:pl-6">
+                <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">POIN DIPEROLEH</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[#F59E0B] leading-tight font-poppins">
                     +{{ $totalPoints }}
                 </div>
-                <span class="text-[11px] text-slate-400 font-semibold block font-poppins">Poin</span>
+                <span class="text-xs text-slate-400 font-semibold block font-poppins">Poin</span>
             </div>
         </div>
     </div>
@@ -169,7 +169,7 @@
                             💡
                         </div>
                         <div class="space-y-1">
-                            <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#D97706] block font-poppins">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-[#D97706] block font-poppins">
                                 PENJELASAN
                             </span>
                             <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed font-poppins">
@@ -186,7 +186,7 @@
                             🤖
                         </div>
                         <div class="space-y-1">
-                            <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-800 block font-poppins">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-emerald-800 block font-poppins">
                                 UMPAN BALIK GURU AI
                             </span>
                             <p class="text-xs sm:text-sm text-emerald-950 font-medium leading-relaxed font-poppins">

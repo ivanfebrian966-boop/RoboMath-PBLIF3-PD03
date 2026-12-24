@@ -125,6 +125,7 @@ class DocumentSummarizerController extends Controller
             'summary_style' => 'nullable|string|max:50',
             'summary_length' => 'nullable|string|max:50',
             'focus_topic' => 'nullable|string|max:255',
+            'new_topic_title' => 'nullable|string|max:255',
             'kelas_level' => ['nullable', 'integer', 'in:3'],
             'topic_category' => ['nullable', 'in:urutan,percabangan,pengulangan,pola,dekomposisi'],
             'points' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -154,6 +155,7 @@ class DocumentSummarizerController extends Controller
 
         $title = $request->input('custom_title')
             ?: ($file ? pathinfo($originalFilename, PATHINFO_FILENAME) : 'Latihan Soal Materi '.now()->format('d M Y'));
+        $topicTitle = trim((string) $request->input('new_topic_title')) ?: $title;
 
         if ($file) {
             $filePath = $file->store('documents', 'local');
@@ -285,7 +287,7 @@ class DocumentSummarizerController extends Controller
                 $summaryModel,
                 $aiResult,
                 $extractedText,
-                $title,
+                $topicTitle,
                 $request,
                 $generatedQuizzes
             ): array {
@@ -314,8 +316,8 @@ class DocumentSummarizerController extends Controller
 
                 $topic = Topic::create([
                     'document_summary_id' => $summaryModel->id,
-                    'title' => $title,
-                    'slug' => Str::slug(mb_substr($title, 0, 180)).'-dokumen-'.$summaryModel->id,
+                    'title' => $topicTitle,
+                    'slug' => Str::slug(mb_substr($topicTitle, 0, 180)).'-dokumen-'.$summaryModel->id,
                     'description' => $description,
                     'icon' => '📘',
                     'color' => '#2563EB',

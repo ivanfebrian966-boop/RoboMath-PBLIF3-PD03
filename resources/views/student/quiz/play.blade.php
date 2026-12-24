@@ -69,7 +69,7 @@
                         class="min-w-9 h-9 sm:min-w-10 sm:h-10 px-3 rounded-2xl border text-xs transition-all flex items-center justify-center gap-1 flex-shrink-0 font-poppins">
                     <span x-text="index + 1"></span>
                     <template x-if="getQuizStatus(quiz.id) === 'correct'">
-                        <span class="text-[10px]">✓</span>
+                        <span class="text-[11px]">✓</span>
                     </template>
                 </button>
             </template>
@@ -214,28 +214,28 @@
         </div>
 
         {{-- 3 KPI Stat Boxes Sesuai Mockup --}}
-        <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto pt-2 font-poppins">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-lg mx-auto pt-2 font-poppins">
             <!-- BENAR -->
-            <div class="bg-slate-50/80 border border-slate-100/90 rounded-[22px] p-4 text-center">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">BENAR</span>
-                <div class="text-2xl sm:text-3xl font-extrabold mt-1 font-poppins">
+            <div class="bg-slate-50/80 border border-slate-100/90 rounded-[22px] p-3.5 sm:p-4 text-center">
+                <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">BENAR</span>
+                <div class="text-xl sm:text-3xl font-extrabold mt-1 font-poppins">
                     <span class="text-[#10B981]" x-text="correctCount">1</span>
-                    <span class="text-slate-400 font-bold text-lg sm:text-xl">/ <span x-text="quizzes.length">2</span></span>
+                    <span class="text-slate-400 font-bold text-base sm:text-xl">/ <span x-text="quizzes.length">2</span></span>
                 </div>
             </div>
 
             <!-- NILAI -->
-            <div class="bg-slate-50/80 border border-slate-100/90 rounded-[22px] p-4 text-center">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">NILAI</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-[#2563EB] mt-1 font-poppins">
+            <div class="bg-slate-50/80 border border-slate-100/90 rounded-[22px] p-3.5 sm:p-4 text-center">
+                <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider block font-poppins">NILAI</span>
+                <div class="text-xl sm:text-3xl font-extrabold text-[#2563EB] mt-1 font-poppins">
                     <span x-text="scorePercentage">50</span>%
                 </div>
             </div>
 
             <!-- POIN SESI INI -->
-            <div class="bg-[#FEFCE8] border border-amber-100 rounded-[22px] p-4 text-center">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-amber-700 tracking-wider block font-poppins">POIN SESI INI</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-[#D97706] mt-1 font-poppins">
+            <div class="bg-[#FEFCE8] border border-amber-100 rounded-[22px] p-3.5 sm:p-4 text-center">
+                <span class="text-[11px] font-black uppercase text-amber-700 tracking-wider block font-poppins">POIN</span>
+                <div class="text-xl sm:text-3xl font-extrabold text-[#D97706] mt-1 font-poppins">
                     +<span x-text="totalSessionPoints">10</span>
                 </div>
             </div>
