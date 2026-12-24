@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import random
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .dataset import Blueprint
@@ -330,6 +331,7 @@ class QuestionGenerator:
         count: int,
         grade: str,
         material: str,
+        progress: Callable[[int, int], None] | None = None,
     ) -> list[GeneratedQuestion]:
         if not blueprints:
             return []
@@ -345,7 +347,14 @@ class QuestionGenerator:
 
         if self.exam.is_exam and self.exam.solved:
             questions.extend(
-                self._exam_questions(count, grade, material, seen, used_fingerprints)
+                self._exam_questions(
+                    count,
+                    grade,
+                    material,
+                    seen,
+                    used_fingerprints,
+                    progress=progress,
+                )
             )
             if len(questions) >= count:
                 return questions[:count]
@@ -393,11 +402,17 @@ class QuestionGenerator:
 
             seen.add(question.question.lower())
             questions.append(question)
+            if progress is not None:
+                progress(len(questions), count)
 
         return questions
 
     def generate_source_drafts(
-        self, count: int, grade: str, material: str
+        self,
+        count: int,
+        grade: str,
+        material: str,
+        progress: Callable[[int, int], None] | None = None,
     ) -> list[GeneratedQuestion]:
         """Buat draf cloze terbatas dari istilah yang benar-benar ada di sumber."""
         source_terms = list(
@@ -484,6 +499,8 @@ class QuestionGenerator:
                     needs_review=True,
                 )
             )
+            if progress is not None:
+                progress(len(questions), count)
 
         return questions
 
@@ -494,6 +511,7 @@ class QuestionGenerator:
         material: str,
         seen: set[str],
         used_fingerprints: set[str],
+        progress: Callable[[int, int], None] | None = None,
     ) -> list[GeneratedQuestion]:
         """Susun soal baru mengikuti pola butir ujian pada dokumen."""
         questions: list[GeneratedQuestion] = []
@@ -552,6 +570,8 @@ class QuestionGenerator:
                         material,
                     )
                 )
+                if progress is not None:
+                    progress(len(questions), count)
 
         return questions
 

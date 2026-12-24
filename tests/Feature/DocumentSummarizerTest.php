@@ -58,7 +58,7 @@ class DocumentSummarizerTest extends TestCase
         $response->assertSee('Belum ada topik tersedia');
         $response->assertSee('Mengekstrak materi dokumen...');
         $response->assertSee('loading-elapsed-time', false);
-        $response->assertSee('aria-label="Estimasi kemajuan pemrosesan"', false);
+        $response->assertSee('aria-label="Kemajuan pemrosesan dokumen"', false);
     }
 
     public function test_admin_can_filter_document_history_by_status(): void

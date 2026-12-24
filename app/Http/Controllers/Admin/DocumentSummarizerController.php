@@ -9,6 +9,7 @@ use App\Models\Topic;
 use App\Services\DocumentSummarizerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -98,7 +99,7 @@ class DocumentSummarizerController extends Controller
     /**
      * Endpoint pemrosesan upload dokumen dan ringkasan AI.
      */
-    public function summarize(Request $request): JsonResponse
+    public function summarize(Request $request): JsonResponse|StreamedResponse
     {
         $maxExecutionTime = (int) ini_get('max_execution_time');
         if ($maxExecutionTime > 0 && $maxExecutionTime < 240) {
@@ -186,6 +187,126 @@ class DocumentSummarizerController extends Controller
         $customPrompt = $request->input('custom_prompt');
         $style = $request->input('summary_style', 'kuis_latihan');
         $length = $request->input('summary_length', ! empty($customPrompt) ? 'kustom' : '5_soal');
+        $context = [
+            'file' => $file,
+            'filePath' => $filePath,
+            'originalFilename' => $originalFilename,
+            'fileType' => $fileType,
+            'fileSize' => $fileSize,
+            'extractedText' => $extractedText,
+            'title' => $title,
+            'customPrompt' => $customPrompt,
+            'style' => $style,
+            'length' => $length,
+        ];
+
+        $wantsStream = $request->header('X-Stream-Progress') === '1'
+            || str_contains((string) $request->header('Accept', ''), 'application/x-ndjson');
+
+        if ($wantsStream) {
+            return new StreamedResponse(function () use ($summaryModel, $request, $context): void {
+                $streamStartedAt = microtime(true);
+                $emit = function (array $event): void {
+                    echo json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                };
+
+                [$status, $payload] = $this->processSummary($summaryModel, $request, $context, $emit);
+
+                if ($status >= 200 && $status < 300 && ! empty($payload['success'])) {
+                    $emit([
+                        'type' => 'progress',
+                        'phase' => 'done',
+                        'stage' => 'Selesai',
+                        'label' => 'Paket soal siap digunakan!',
+                        'percent' => 100,
+                        'elapsed_ms' => (int) round((microtime(true) - $streamStartedAt) * 1000),
+                        'eta_seconds' => 0,
+                    ]);
+                    $emit(['type' => 'result', 'result' => $payload]);
+                } else {
+                    $emit(['type' => 'error', 'status' => $status, 'payload' => $payload]);
+                }
+            }, 200, [
+                'Content-Type' => 'application/x-ndjson; charset=utf-8',
+                'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                'X-Accel-Buffering' => 'no',
+            ]);
+        }
+
+        [$status, $payload] = $this->processSummary($summaryModel, $request, $context, null);
+
+        return response()->json($payload, $status);
+    }
+
+    /**
+     * @param  array{
+     *     file: UploadedFile|null,
+     *     filePath: string|null,
+     *     originalFilename: string,
+     *     fileType: string,
+     *     fileSize: int,
+     *     extractedText: string,
+     *     title: string,
+     *     customPrompt: string|null,
+     *     style: string,
+     *     length: string
+     * }  $context
+     * @param  (callable(array<string, mixed>): void)|null  $emit
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    protected function processSummary(
+        DocumentSummary $summaryModel,
+        Request $request,
+        array $context,
+        ?callable $emit = null
+    ): array {
+        $file = $context['file'];
+        $filePath = $context['filePath'];
+        $originalFilename = $context['originalFilename'];
+        $fileType = $context['fileType'];
+        $fileSize = $context['fileSize'];
+        $extractedText = $context['extractedText'];
+        $title = $context['title'];
+        $customPrompt = $context['customPrompt'];
+        $style = $context['style'];
+        $length = $context['length'];
+        $startedAt = microtime(true);
+
+        $emitStage = function (
+            string $phase,
+            string $stage,
+            string $label,
+            float $percent,
+            ?int $etaSeconds = null
+        ) use ($emit, $startedAt): void {
+            if ($emit === null) {
+                return;
+            }
+
+            $emit([
+                'type' => 'progress',
+                'phase' => $phase,
+                'stage' => $stage,
+                'label' => $label,
+                'percent' => $percent,
+                'elapsed_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'eta_seconds' => $etaSeconds,
+            ]);
+        };
+
+        $onProgress = null;
+        if ($emit !== null) {
+            $onProgress = function (array $event) use ($emit): void {
+                if (($event['type'] ?? null) === 'progress') {
+                    $emit($event);
+                }
+            };
+            $emitStage('prepare', 'Menyiapkan dokumen', 'Mengunggah dan menyiapkan dokumen...', 1);
+        }
 
         try {
             $rawBase64 = null;
@@ -220,10 +341,10 @@ class DocumentSummarizerController extends Controller
                     'error_message' => 'Dokumen tidak memuat teks yang cukup untuk dianalisis oleh AI.',
                 ]);
 
-                return response()->json([
+                return [422, [
                     'success' => false,
                     'message' => 'Dokumen tidak memuat teks yang cukup untuk dianalisis oleh AI. Pastikan dokumen teks dapat dibaca (bukan foto/scan gambar buram).',
-                ], 422);
+                ]];
             }
 
             $summaryModel->update([
@@ -248,7 +369,8 @@ class DocumentSummarizerController extends Controller
                 originalFilename: $file ? $originalFilename : null,
                 grade: $request->filled('kelas_level')
                     ? 'Grade '.(int) $request->input('kelas_level')
-                    : null
+                    : null,
+                onProgress: $onProgress
             );
 
             // The AI (or the keyword guardrail) rejected the document as non-math content.
@@ -264,11 +386,11 @@ class DocumentSummarizerController extends Controller
                     'error_message' => 'Dokumen tidak berkaitan dengan matematika SD.',
                 ]);
 
-                return response()->json([
+                return [422, [
                     'success' => false,
                     'rejected' => true,
                     'message' => 'Dokumen ini tidak terdeteksi sebagai materi matematika SD. RoboMath hanya memproses dokumen matematika (operasi hitung, pecahan, geometri, data, dll). Silakan unggah dokumen matematika yang sesuai.',
-                ], 422);
+                ]];
             }
 
             $wordCountSummary = $aiResult['word_count'];
@@ -282,6 +404,8 @@ class DocumentSummarizerController extends Controller
             if ($generatedQuizzes === []) {
                 throw new \UnexpectedValueException('AI did not produce parseable quiz questions.');
             }
+
+            $emitStage('save', 'Menyimpan paket soal', 'Menyimpan topik dan butir soal ke basis data...', 96, 2);
 
             [$topic, $generatedQuizCount] = DB::transaction(function () use (
                 $summaryModel,
@@ -345,6 +469,8 @@ class DocumentSummarizerController extends Controller
 
                 return [$topic, count($generatedQuizzes)];
             });
+
+            $emitStage('save', 'Menyimpan paket soal', 'Menyelesaikan penyimpanan paket soal...', 99, 1);
         } catch (\InvalidArgumentException $exception) {
             Log::warning('RoboMath document rejected due to unreadable content.', [
                 'document_summary_id' => $summaryModel->id,
@@ -356,10 +482,10 @@ class DocumentSummarizerController extends Controller
                 'error_message' => $exception->getMessage(),
             ]);
 
-            return response()->json([
+            return [422, [
                 'success' => false,
                 'message' => $exception->getMessage(),
-            ], 422);
+            ]];
         } catch (\UnexpectedValueException $exception) {
             Log::warning('RoboMath document processing produced no quiz questions.', [
                 'document_summary_id' => $summaryModel->id,
@@ -371,10 +497,10 @@ class DocumentSummarizerController extends Controller
                 'error_message' => $exception->getMessage(),
             ]);
 
-            return response()->json([
+            return [422, [
                 'success' => false,
                 'message' => $exception->getMessage(),
-            ], 422);
+            ]];
         } catch (\Exception $exception) {
             Log::error('RoboMath document workflow failed.', [
                 'document_summary_id' => $summaryModel->id,
@@ -386,17 +512,17 @@ class DocumentSummarizerController extends Controller
                 'error_message' => 'Gagal memproses dokumen.',
             ]);
 
-            return response()->json([
+            return [500, [
                 'success' => false,
                 'message' => 'Dokumen gagal diproses oleh sistem. Silakan coba kembali.',
-            ], 500);
+            ]];
         }
 
         $reductionRatio = $wordCountOriginal > 0
             ? max(0, min(99, (int) round((1 - ($wordCountSummary / $wordCountOriginal)) * 100)))
             : 0;
 
-        return response()->json([
+        return [200, [
             'success' => true,
             'summary_id' => $summaryModel->id,
             'title' => $title,
@@ -417,7 +543,7 @@ class DocumentSummarizerController extends Controller
                 'q' => $topic->title,
             ]),
             'created_at' => now()->translatedFormat('d F Y, H:i'),
-        ]);
+        ]];
     }
 
     /**
